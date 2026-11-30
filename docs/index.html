@@ -650,7 +650,7 @@ svg text{font-family:"Helvetica Neue",Arial,Helvetica,sans-serif}
 
 <section id="architecture">
   <h2><span class="n">6</span>Architecture</h2>
-  <p class="sub">Five drawings: the system, the mint flow, the redemption flow, key custody, and the capacity path. Component names are working names for the reference implementation.</p>
+  <p class="sub">Six drawings: the system, the mint flow, the redemption flow, key custody, the shielded inventory, and the capacity path. Component names are working names for the reference implementation.</p>
 
   <h3>6.1 System</h3>
   <figure class="fig">
@@ -839,7 +839,75 @@ pub trait ZcashAssetAdapter {
     <figcaption>Figure 7. Three key domains with separate holders. FROST for ZIP 227's secp256k1 Schnorr scheme is a design hypothesis to confirm with the Zcash Foundation's reference crates before use.</figcaption>
   </figure>
 
-  <h3>6.5 Capacity and growth path</h3>
+  <h3>6.5 Managing the shielded inventory</h3>
+  <p>The staging inventory is the one pool of zUSD the protocol holds. It exists because ZIP 227 issuance is public and names its recipient, so SDP mints to its own staging address and pays users from there with private transfers. The inventory is therefore both an operating float and the largest single target, and it is managed as a <b>bounded, refilled float</b>, not as a treasury. <span class="tag hyp">design hypothesis</span></p>
+  <figure class="fig">
+<svg viewBox="0 0 1000 440" role="img" aria-label="Staging inventory management. Left: a sawtooth chart of the staging balance falling as users are paid and jumping up at each batch mint, kept between a low mark and a high mark and always under a loss ceiling. Right: the flow from USDC reserve to pending mint to staging inventory to user notes, with a ZEC fee float and the supply accounting rule.">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+  </defs>
+  <rect class="s-box" x="14" y="30" width="490" height="390" rx="12"/>
+  <text class="s-h" x="28" y="54">Staging balance over time</text>
+  <rect x="130" y="296" width="362" height="34" style="fill:var(--warn-soft);opacity:.75"/>
+  <text class="s-s" x="138" y="317">payouts would queue here</text>
+  <line x1="130" y1="90" x2="492" y2="90" style="stroke:var(--warn);stroke-width:2;stroke-dasharray:7 5"/>
+  <line x1="130" y1="152" x2="492" y2="152" class="s-life"/>
+  <line x1="130" y1="250" x2="492" y2="250" class="s-life"/>
+  <line x1="130" y1="330" x2="492" y2="330" style="stroke:#000;stroke-width:1.5"/>
+  <text class="s-s" x="26" y="88" style="font-weight:700">Loss ceiling</text><text class="s-s" x="26" y="101">risk limit</text>
+  <text class="s-s" x="26" y="150" style="font-weight:700">High mark</text><text class="s-s" x="26" y="163">stop minting</text>
+  <text class="s-s" x="26" y="248" style="font-weight:700">Low mark</text><text class="s-s" x="26" y="261">request a batch</text>
+  <text class="s-s" x="26" y="334" style="font-weight:700">Zero</text>
+  <path d="M140 152 L215 264 L215 152 L300 272 L300 152 L385 258 L385 152 L450 266 L450 152 L490 190" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+  <circle class="s-box" cx="215" cy="152" r="8" style="fill:var(--yellow)"/><circle class="s-box" cx="300" cy="152" r="8" style="fill:var(--yellow)"/><circle class="s-box" cx="385" cy="152" r="8" style="fill:var(--yellow)"/><circle class="s-box" cx="450" cy="152" r="8" style="fill:var(--yellow)"/>
+  <text class="s-s" x="188" y="138">batch mint</text>
+  <text class="s-s" x="150" y="206" transform="rotate(48 150 206)">payouts drain</text>
+  <text class="s-s" x="28" y="356">Target size = peak outflow x refill delay x safety margin,</text>
+  <text class="s-s" x="28" y="372">and always under the loss ceiling.</text>
+  <text class="s-s" x="28" y="396">Batch sizes are rounded and timed apart from any one payment.</text>
+
+  <rect class="s-box" x="530" y="30" width="200" height="58" rx="10"/><text class="s-t" x="546" y="56">USDC reserve</text><text class="s-s" x="546" y="74">attested, segregated</text>
+  <rect class="s-acc" x="780" y="30" width="206" height="58" rx="10"/><text class="s-t" x="796" y="56">Pending mint</text><text class="s-s" x="796" y="74">deposits awaiting a batch</text>
+  <path class="s-ar" d="M730 59 L780 59"/>
+  <path class="s-ar" d="M883 88 L883 124"/><text class="s-s" x="893" y="112">batch mint (public)</text>
+  <rect class="s-acc" x="530" y="124" width="456" height="98" rx="12"/>
+  <text class="s-t" x="546" y="148">Staging inventory</text><text class="s-s" x="546" y="166">own threshold key, small, capped, refilled</text>
+  <rect class="s-box" x="546" y="178" width="46" height="26" rx="4"/><rect class="s-box" x="598" y="178" width="46" height="26" rx="4"/><rect class="s-box" x="650" y="178" width="30" height="26" rx="4"/><rect class="s-box" x="686" y="178" width="30" height="26" rx="4"/><rect class="s-box" x="722" y="178" width="30" height="26" rx="4"/><rect class="s-box" x="758" y="178" width="18" height="26" rx="4"/><rect class="s-box" x="782" y="178" width="18" height="26" rx="4"/><rect class="s-box" x="806" y="178" width="18" height="26" rx="4"/><rect class="s-box" x="830" y="178" width="18" height="26" rx="4"/>
+  <text class="s-s" x="858" y="196">many mixed notes</text>
+  <path class="s-ar" d="M645 222 L645 254"/><text class="s-s" x="655" y="243">private transfer</text>
+  <path class="s-ar" d="M888 254 L888 222"/><text class="s-s" x="898" y="243">ZEC for fees</text>
+  <rect class="s-ok" x="530" y="254" width="230" height="54" rx="10"/><text class="s-t" x="546" y="278">User notes</text><text class="s-s" x="546" y="296">protocol never holds these</text>
+  <rect class="s-info" x="790" y="254" width="196" height="54" rx="10"/><text class="s-t" x="806" y="278">ZEC fee float</text><text class="s-s" x="806" y="296">alert below a floor</text>
+  <rect class="s-box" x="530" y="324" width="456" height="96" rx="12"/>
+  <text class="s-h" x="546" y="348">Supply accounting</text>
+  <text class="s-t" x="546" y="372">Circulating = issued - burned - staging</text>
+  <text class="s-m" x="546" y="392">Staged units stay backed 1:1 by reserve USDC.</text>
+  <text class="s-s" x="546" y="410">Each block: scanned note balance vs ledger, drift pages operators.</text>
+</svg>
+    <figcaption>Figure 8. Inventory control. The balance saw-tooths between the marks, refilled by threshold-signed batch mints, and the whole float is capped below what the operators can afford to lose.</figcaption>
+  </figure>
+  <p>The rules the ledger and workers enforce:</p>
+  <ul>
+    <li><b>Mint only against confirmed deposits</b>, plus a small operator-funded buffer tracked in its own account, so staged zUSD never exceeds what the reserve can redeem.</li>
+    <li><b>Size to a loss cap.</b> The staging key's worst case is theft of the staged balance, so the inventory ceiling is a risk limit first and a liquidity target second.</li>
+    <li><b>Keep many notes.</b> Notes are spent whole, and wallets typically wait for confirmation before respending change, so one large note would serialise payouts. Split, merge and prune notes in the background.</li>
+    <li><b>Run the fee float separately.</b> Every shielded transfer costs ZEC, and an empty float stops payouts even when the zUSD inventory is full.</li>
+    <li><b>Stop on drift.</b> If the scanned staging balance and the ledger disagree, payouts pause until an operator clears it.</li>
+  </ul>
+  <div class="tbl"><table>
+    <thead><tr><th>Parameter</th><th>Rule of thumb</th><th>Why</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td><b>Loss ceiling</b></td><td>Largest staged balance the operators can absorb losing</td><td>Caps the staging-key worst case (Figure 7)</td><td><span class="tag hyp">to set</span></td></tr>
+      <tr><td><b>Target size</b></td><td>Peak outflow x refill delay x safety margin, below the ceiling</td><td>Payouts must not queue</td><td><span class="tag hyp">to tune</span></td></tr>
+      <tr><td><b>Low and high marks</b></td><td>Low = peak outflow over one refill delay; high = target</td><td>The gap stops minting every few minutes</td><td><span class="tag hyp">to tune</span></td></tr>
+      <tr><td><b>Batch size and timing</b></td><td>Rounded sizes on a schedule independent of single deposits</td><td>Public issuance should not line up with one user</td><td><span class="tag hyp">to test</span></td></tr>
+      <tr><td><b>Note mix</b></td><td>Several denominations and a minimum count of spendable notes</td><td>Allows parallel payouts inside one block</td><td><span class="tag hyp">to tune</span></td></tr>
+      <tr><td><b>Fee float</b></td><td>Expected transfers x fee plus margin, with an alert floor</td><td>Fees are paid in ZEC (D7)</td><td><span class="tag hyp">to size</span></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">All values are set and load-tested in WP4 on a test network before any mainnet launch. They are parameters, not claims about current Zcash behaviour.</p>
+
+  <h3>6.6 Capacity and growth path</h3>
   <p>Zcash now shares a <b>330-unit shielded budget per block</b> (ZIP 218): Orchard up to 330 actions, Ironwood up to 330, Sapling up to 300, counted together. At 25-second blocks that is about 6.6 two-action transfers a second. Whether ZSA actions draw from the same budget is not settled in public text; this document assumes they do.</p>
   <figure class="fig">
 <svg viewBox="0 0 1000 250" role="img" aria-label="Growth path in four stages: today under ZIP 218, then batching and larger tickets, then a possible block-size rise, then Tachyon recursive proofs.">
@@ -853,7 +921,7 @@ pub trait ZcashAssetAdapter {
   <path class="s-ar" d="M236 105 L262 105"/><path class="s-ar" d="M484 105 L510 105"/><path class="s-ar" d="M732 105 L758 105"/>
   <text class="s-s" x="14" y="220">The protocol is designed so that only the adapter changes when capacity moves; the ledger, signer and market layers do not.</text>
 </svg>
-    <figcaption>Figure 8. Capacity path. Only the first two boxes are in SDP's control.</figcaption>
+    <figcaption>Figure 9. Capacity path. Only the first two boxes are in SDP's control.</figcaption>
   </figure>
 </section>
 
@@ -885,7 +953,7 @@ pub trait ZcashAssetAdapter {
     <tbody>
       <tr><td>D1</td><td><b>Fully reserve-backed 1:1 wrapper</b> of USDC, not algorithmic and not ZEC-collateralised</td><td>Simple to audit and explain; supply is publicly checkable. Costs: depends on Circle, who can freeze the reserve address, and Circle keeps the reserve yield, so SDP earns no interest on float.</td></tr>
       <tr><td>D2</td><td><b>Reserve on Base</b> behind a <code>ReserveChain</code> trait</td><td>Low fees and native USDC. The trait lets other chains be added without touching the Zcash side.</td></tr>
-      <tr><td>D3</td><td><b>Mint to staging inventory, then shielded transfer</b></td><td>ZIP 227 issuance is transparent and names its recipient. Staging keeps user addresses out of it and allows batching. Costs: a protocol-held inventory that must be small and FROST-protected.</td></tr>
+      <tr><td>D3</td><td><b>Mint to staging inventory, then shielded transfer</b></td><td>ZIP 227 issuance is transparent and names its recipient. Staging keeps user addresses out of it and allows batching. Costs: a protocol-held inventory that must be small and FROST-protected (managed as in §6.5).</td></tr>
       <tr><td>D4</td><td><b>Redemption by burn plus off-chain claim secret</b></td><td>The burn carries no destination. Registration binds payout to the burner without putting a destination on-chain. Costs: an off-chain registry that must be correct and available.</td></tr>
       <tr><td>D5</td><td><b>Threshold keys, three separate domains</b></td><td>Limits any single compromise to one blast radius (Figure 7). FROST for Schnorr domains; multisig or MPC on the reserve chain.</td></tr>
       <tr><td>D6</td><td><b>Never set the ZIP 227 finalize flag</b> on the live asset</td><td>Finalization is irreversible and stops further issuance. Key rotation is handled as a new asset version (new description hash) with a redeem-and-remint migration.</td></tr>
@@ -921,7 +989,7 @@ pub trait ZcashAssetAdapter {
   <rect class="s-box" x="646" y="172" width="150" height="132" rx="10"/><text class="s-t" x="658" y="196">E · Reserve live</text><text class="s-s" x="658" y="216">Custody and attestation</text><text class="s-s" x="658" y="232">working; drift alarms</text><text class="s-s" x="658" y="248">tested.</text>
   <rect class="s-box" x="804" y="172" width="182" height="132" rx="10"/><text class="s-t" x="816" y="196">F · Keys and recovery</text><text class="s-s" x="816" y="216">Ceremony done, recovery</text><text class="s-s" x="816" y="232">drill passed, signer</text><text class="s-s" x="816" y="248">policy reviewed.</text>
 </svg>
-    <figcaption>Figure 9. Phases and gates. Gate A decides the calendar; everything else can be ready in advance.</figcaption>
+    <figcaption>Figure 10. Phases and gates. Gate A decides the calendar; everything else can be ready in advance.</figcaption>
   </figure>
 
   <div class="callout warn"><b>The calendar depends on Gate A.</b> NU7 activated on 5 to 6 Nov 2026 without ZSAs. The plan reported from the March 2026 Arborist call was to merge ZSA code behind a feature flag and not enable it on mainnet until there is consensus. The transaction-format work moved to librustzcash (PR #355, merged 12 Nov 2026), earlier format ZIPs were withdrawn, and ZIP 248 is the live direction. A community idea for NU8 (10 Nov 2026) mentions a Tachyon pool and bigger blocks but does not name ZSAs. SDP therefore plans for activation to be possible but unscheduled, and keeps all other work gate-independent.</div>
