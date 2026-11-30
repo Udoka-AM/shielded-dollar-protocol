@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shielded Dollar Protocol — Shielded-native dollars and DeFi for Zcash</title>
+<meta name="description" content="Protocol documentation: a reserve-backed shielded stablecoin on Zcash Shielded Assets (ZSAs) and the shielded-native DeFi built on it. Architecture, numbers, engineering scope, risks.">
+<style>
+:root{
+  --bg:#fbfaf7;--card:#ffffff;--ink:#15181d;--ink-2:#3a4048;--muted:#697180;--line:#e2dfd6;
+  --accent:#a2610a;--accent-soft:#fdf0d6;--ok:#23704a;--ok-soft:#e1f2e8;--warn:#b0261b;--warn-soft:#fde7e4;
+  --info:#255ea8;--info-soft:#e4eefb;--code:#f2f0e9;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0d0f12;--card:#151921;--ink:#eceef1;--ink-2:#c2c8d1;--muted:#8b93a1;--line:#272c35;
+  --accent:#f4b728;--accent-soft:#2a2310;--ok:#5fcf8b;--ok-soft:#0f2519;--warn:#ff8f84;--warn-soft:#2d1311;
+  --info:#7fb2f5;--info-soft:#12233a;--code:#1a1f27;
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-underline-offset:2px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{background:var(--code);padding:.1em .35em;border-radius:4px;font-size:.88em}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;font-size:13px;line-height:1.55}
+pre code{background:none;padding:0;font-size:inherit}
+.layout{display:grid;grid-template-columns:248px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav.toc{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:28px 18px 28px 24px;border-right:1px solid var(--line)}
+nav.toc .brand{font-weight:700;font-size:15px;letter-spacing:.01em;margin-bottom:2px}
+nav.toc .ver{font-size:12px;color:var(--muted);margin-bottom:18px}
+nav.toc a{display:block;color:var(--ink-2);text-decoration:none;font-size:13.5px;padding:5px 8px;border-radius:6px;line-height:1.35}
+nav.toc a:hover{background:var(--accent-soft)}
+nav.toc a.on{background:var(--accent-soft);color:var(--ink);font-weight:600}
+nav.toc a span{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:6px}
+main{padding:44px 44px 90px;min-width:0}
+.hero h1{font-size:clamp(30px,4.6vw,46px);line-height:1.1;margin:6px 0 14px;letter-spacing:-.02em}
+.hero .lede{font-size:19px;color:var(--ink-2);max-width:760px;margin:0 0 20px}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.banner{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--card);border-radius:10px;padding:12px 16px;font-size:14.5px;color:var(--ink-2);margin:18px 0}
+.banner b{color:var(--ink)}
+section{margin-top:64px}
+h2{font-size:28px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+h2 .n{color:var(--accent);font-variant-numeric:tabular-nums;margin-right:10px}
+h3{font-size:19px;margin:30px 0 8px}
+h4{font-size:15px;margin:20px 0 6px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em}
+p{margin:10px 0}
+ul,ol{padding-left:22px}li{margin:4px 0}
+.sub{color:var(--muted);margin:0 0 18px;max-width:760px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h3,.card h4{margin-top:0}
+.card p:last-child{margin-bottom:0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat .v{font-size:27px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.stat .l{font-size:13px;color:var(--muted);margin-top:4px}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:999px;vertical-align:1px;white-space:nowrap}
+.tag.obs{background:var(--ok-soft);color:var(--ok)}
+.tag.mod{background:var(--info-soft);color:var(--info)}
+.tag.hyp{background:var(--accent-soft);color:var(--accent)}
+.tag.risk{background:var(--warn-soft);color:var(--warn)}
+.tag.ext{background:var(--code);color:var(--muted)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:620px}
+th,td{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--bg);position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fig{margin:18px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:760px;height:auto}
+.fig figcaption,.cap{font-size:13px;color:var(--muted);padding:10px 16px;border-top:1px solid var(--line)}
+figure{margin:0}
+.note{font-size:13.5px;color:var(--muted)}
+.callout{background:var(--accent-soft);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:16px 0;font-size:15px}
+.callout.warn{background:var(--warn-soft)}
+.callout b{color:var(--ink)}
+.inv{counter-reset:inv;list-style:none;padding:0}
+.inv li{counter-increment:inv;padding:10px 14px 10px 48px;position:relative;border:1px solid var(--line);border-radius:10px;background:var(--card);margin:8px 0}
+.inv li:before{content:"I" counter(inv);position:absolute;left:12px;top:10px;font-weight:700;color:var(--accent)}
+footer{margin-top:72px;padding-top:20px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+/* SVG theme */
+svg text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.s-box{fill:var(--card);stroke:var(--line);stroke-width:1.3}
+.s-acc{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.4}
+.s-ok{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.4}
+.s-warn{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.4}
+.s-info{fill:var(--info-soft);stroke:var(--info);stroke-width:1.4}
+.s-frame{fill:none;stroke:var(--muted);stroke-width:1.2;stroke-dasharray:6 5}
+.s-t{fill:var(--ink);font-size:13.5px;font-weight:650}
+.s-s{fill:var(--muted);font-size:11.5px}
+.s-h{fill:var(--accent);font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.s-m{fill:var(--ink-2);font-size:12.5px}
+.s-ar{stroke:var(--ink-2);stroke-width:1.5;fill:none;marker-end:url(#ah)}
+.s-ard{stroke:var(--muted);stroke-width:1.4;fill:none;stroke-dasharray:5 4;marker-end:url(#ah)}
+.s-ark{stroke:var(--accent);stroke-width:2;fill:none;marker-end:url(#aha)}
+.s-life{stroke:var(--line);stroke-width:1.4;stroke-dasharray:3 5}
+.s-ln{stroke:var(--line);stroke-width:1}
+.s-bar{fill:var(--accent)}
+.s-bar2{fill:var(--info)}
+.s-bar3{fill:var(--muted)}
+.mk{fill:var(--ink-2)}.mka{fill:var(--accent)}
+.s-num{fill:var(--accent);font-size:12px;font-weight:700}
+@media (max-width:1020px){
+  .layout{grid-template-columns:1fr}
+  nav.toc{position:sticky;height:auto;top:0;z-index:5;background:var(--bg);display:flex;gap:4px;overflow-x:auto;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line)}
+  nav.toc .brand,nav.toc .ver{display:none}
+  nav.toc a{white-space:nowrap;flex:0 0 auto}
+  main{padding:26px 18px 70px}
+  .g2,.g3,.g4{grid-template-columns:1fr}
+}
+@media print{nav.toc{display:none}.layout{display:block}main{padding:0}section{break-inside:avoid-page}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <div class="brand">Shielded Dollar Protocol</div>
+  <div class="ver">Specification draft v0.1 · 30 Nov 2026</div>
+  <a href="#overview"><span>1</span>Overview</a>
+  <a href="#problems"><span>2</span>Problems on Zcash</a>
+  <a href="#numbers"><span>3</span>Now vs at scale</a>
+  <a href="#verticals"><span>4</span>Verticals</a>
+  <a href="#volumes"><span>5</span>Volume scenarios</a>
+  <a href="#architecture"><span>6</span>Architecture</a>
+  <a href="#engineering"><span>7</span>Engineering scope</a>
+  <a href="#landscape"><span>8</span>Zcash landscape</a>
+  <a href="#security"><span>9</span>Security model</a>
+  <a href="#regulatory"><span>10</span>Regulatory notes</a>
+  <a href="#open"><span>11</span>Open questions</a>
+  <a href="#sources"><span>12</span>Sources</a>
+</nav>
+<main>
+<header class="hero">
+  <div class="eyebrow">Protocol documentation · Zcash</div>
+  <h1>Shielded Dollar Protocol</h1>
+  <p class="lede">A reserve-backed dollar that lives inside Zcash's shielded pool, and the shielded-native DeFi that grows on top of it. Public at the edges, private in the middle.</p>
+  <div class="banner"><b>Status: specification draft, nothing deployed.</b> Zcash Shielded Assets (ZSAs) are not enabled on Zcash mainnet, and no activation date is set. Figures marked <span class="tag mod">model</span> are scenario outputs from stated assumptions, not forecasts. Figures marked <span class="tag obs">observed</span> come from the dated sources in §12. <b>"Shielded Dollar Protocol" (SDP) and the asset ticker "zUSD" are working names</b> and can be changed in one pass (see the README).</div>
+</header>
+
+<section id="overview">
+  <h2><span class="n">1</span>Overview</h2>
+  <p class="sub">What the protocol is, what it does, and what it deliberately does not do.</p>
+
+  <p>The <b>Shielded Dollar Protocol (SDP)</b> defines a reserve-backed dollar asset, <b>zUSD</b>, issued as a Zcash Shielded Asset (ZSA, ZIP 226/227) and held in Zcash's shielded pool. Dollars come in from a public reserve chain (Base USDC in the reference design) and go out the same way. In between they move as shielded notes: sender, receiver, amount and history are hidden, and fees are paid in ZEC.</p>
+  <p>On top of that dollar, SDP specifies a <b>shielded-native market layer</b>: atomic asset swaps (ZIP 228), request-for-quote matching, pooled liquidity and intent-routed cross-chain legs, all settling in the shielded pool. The stablecoin comes first because every market needs a unit of account, and today Zcash has none that is private and not volatile.</p>
+
+  <figure class="fig">
+<svg viewBox="0 0 1000 330" role="img" aria-label="Lifecycle of zUSD: public USDC reserve on Base, mint into the Zcash shielded pool, private transfers, burn and redeem back to public USDC.">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+    <marker id="aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mka" d="M0 0L10 5L0 10z"/></marker>
+  </defs>
+  <text class="s-h" x="30" y="30">Public reserve chain</text>
+  <rect class="s-box" x="30" y="50" width="220" height="150" rx="12"/>
+  <text class="s-t" x="48" y="82">USDC reserve custody</text>
+  <text class="s-s" x="48" y="104">Segregated, attested on-chain</text>
+  <text class="s-s" x="48" y="122">Deposits are public (Base)</text>
+  <text class="s-s" x="48" y="140">Never lent, never rehypothecated</text>
+  <text class="s-s" x="48" y="172">Reserve ≥ zUSD supply  (I1)</text>
+
+  <text class="s-h" x="300" y="30">Zcash · shielded interior</text>
+  <rect class="s-frame" x="290" y="40" width="420" height="190" rx="16"/>
+  <circle class="s-acc" cx="350" cy="110" r="22"/><text class="s-t" x="343" y="115">z</text>
+  <circle class="s-acc" cx="430" cy="160" r="22"/><text class="s-t" x="423" y="165">z</text>
+  <circle class="s-acc" cx="510" cy="100" r="22"/><text class="s-t" x="503" y="105">z</text>
+  <circle class="s-acc" cx="590" cy="165" r="22"/><text class="s-t" x="583" y="170">z</text>
+  <circle class="s-acc" cx="660" cy="110" r="22"/><text class="s-t" x="653" y="115">z</text>
+  <path class="s-ard" d="M372 118 L408 150"/><path class="s-ard" d="M452 152 L488 112"/><path class="s-ard" d="M530 110 L568 156"/><path class="s-ard" d="M612 158 L640 124"/>
+  <text class="s-m" x="300" y="206">zUSD notes: owner, amount and history hidden.</text>
+  <text class="s-s" x="300" y="222">Transfers are shielded; the fee is paid in ZEC.</text>
+
+  <text class="s-h" x="760" y="30">Public reserve chain</text>
+  <rect class="s-box" x="760" y="50" width="210" height="150" rx="12"/>
+  <text class="s-t" x="778" y="82">USDC payout</text>
+  <text class="s-s" x="778" y="104">Released only against a burn</text>
+  <text class="s-s" x="778" y="122">verified at the required depth</text>
+  <text class="s-s" x="778" y="140">Payout is public (Base)</text>
+
+  <path class="s-ark" d="M250 125 L290 125"/><text class="s-num" x="252" y="116">MINT</text>
+  <path class="s-ark" d="M710 125 L760 125"/><text class="s-num" x="716" y="116">BURN</text>
+
+  <rect class="s-ln" x="30" y="252" width="940" height="1"/>
+  <text class="s-m" x="30" y="282"><tspan font-weight="700">Public by design:</tspan> issuance, burn, reserve deposits and payouts.   <tspan font-weight="700">Private by design:</tspan> every transfer in between.</text>
+  <text class="s-s" x="30" y="304">Because issuance and burn are transparent in ZIP 226/227, total supply is publicly computable even though ownership is hidden.</text>
+</svg>
+    <figcaption>Figure 1. Lifecycle of zUSD. The only public events are the ones that touch the reserve.</figcaption>
+  </figure>
+
+  <h3>Three layers</h3>
+  <div class="grid g3">
+    <div class="card"><h4>1 · Asset</h4><p><b>zUSD</b> as a ZSA: AssetId derived from the issuer key and a description hash, transferred with Orchard-style actions inside the Ironwood pool, burned to redeem.</p></div>
+    <div class="card"><h4>2 · Reserve</h4><p>One USDC reserve per unit of supply. Deposit watchers, a double-entry ledger, a threshold-signed issuer and payout path, and a public proof-of-reserves feed.</p></div>
+    <div class="card"><h4>3 · Market</h4><p>Shielded swaps, quotes, pooled liquidity and intent routing between zUSD, ZEC and later ZSAs. Settlement stays in the shielded pool.</p></div>
+  </div>
+
+  <h3>Protocol invariants</h3>
+  <p>Every implementation must hold these. Each is checkable from public data or an attested feed.</p>
+  <ol class="inv">
+    <li><b>Backing.</b> zUSD supply (issued minus burned) never exceeds verified, unencumbered reserves.</li>
+    <li><b>One-to-one issuance.</b> Each issuance maps to exactly one confirmed reserve deposit, recorded once (idempotent on the deposit's chain id).</li>
+    <li><b>Burn-gated release.</b> Reserve is released only against a burn that is verified, at depth, and claimed by the party who registered it.</li>
+    <li><b>Threshold authority.</b> No single key or person can issue or release reserve. The issuer key is never finalized, so supply can keep tracking deposits.</li>
+    <li><b>Interior privacy.</b> The protocol never needs to learn who holds or transfers zUSD inside the pool. Only edge events are visible.</li>
+  </ol>
+
+  <h3>Roles</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Role</th><th>Does</th><th>Trust placed in it</th></tr></thead>
+    <tbody>
+      <tr><td><b>Holder</b></td><td>Holds zUSD in a ZSA-capable shielded wallet; pays, receives, swaps.</td><td>None beyond the wallet.</td></tr>
+      <tr><td><b>Reserve operator set</b></td><td>Holds reserve custody and issuer key shares; mints on deposit, pays out on burn.</td><td>Honest threshold; supply cap and attestations bound the damage.</td></tr>
+      <tr><td><b>Watcher / verifier</b></td><td>Independently recomputes supply from chain data and compares to reserve attestations.</td><td>None; anyone can run one.</td></tr>
+      <tr><td><b>Liquidity provider</b></td><td>Quotes or pools zUSD against ZEC and other assets.</td><td>Venue-specific (see §4).</td></tr>
+      <tr><td><b>Integrator</b></td><td>Ramps, payment apps and wallets that call the gateway API.</td><td>Handles its own users and legal obligations.</td></tr>
+    </tbody></table></div>
+
+  <h3>What SDP is not</h3>
+  <ul>
+    <li>Not a change to Zcash consensus. It depends on ZSAs being activated by the normal network-upgrade process, which SDP cannot influence (Gate A, §7).</li>
+    <li>Not a fiat on/off-ramp. Ramps are integrators that plug into the gateway.</li>
+    <li>Not an anonymity guarantee at the edges. Deposit, issuance, burn and payout are public, so §9 treats edge correlation as the weakest privacy link and mitigates it rather than denying it.</li>
+    <li>Not a general smart-contract platform. Zcash has no shielded programmability today; §4 lists the routes that exist and their caveats.</li>
+  </ul>
+</section>
+
+<section id="problems">
+  <h2><span class="n">2</span>Problems solved on Zcash</h2>
+  <p class="sub">Each problem is stated as it exists today, with the dated evidence behind it.</p>
+
+  <div class="grid g2">
+    <div class="card"><h4>P1 · Zcash has one asset</h4><p>The shielded pools carry ZEC only. A private payment is priced in a volatile coin, so a merchant or payroll run cannot quote a stable amount. ZSAs are specified (ZIP 226/227/228) and have a testnet, but are not enabled on mainnet.</p></div>
+    <div class="card"><h4>P2 · Liquidity leaks on the way in and out</h4><p>Swapping into shielded ZEC goes through intent networks and transparent legs. Reporting on NEAR Intents swaps notes that source-chain transfers stay public and that refund or receiving addresses can be published. A shielded destination does not make the whole route private.</p></div>
+    <div class="card"><h4>P3 · No private market</h4><p>There is no shielded DEX on Zcash. Maya's inbound swap addresses are transparent. A shielded AMM and an L2 are proposals in development, and no order-commitment transaction type exists in the protocol.</p></div>
+    <div class="card"><h4>P4 · Large pool, thin activity</h4><p>About 29% of ZEC supply is shielded, yet Zcash processed about 710K transactions in Q3 2026, roughly 7,700 a day. Shielded balances are mostly held, not spent. Activity follows wallet defaults, not a reason to transact.</p></div>
+    <div class="card"><h4>P5 · Private dollars are being built elsewhere</h4><p>Aleo's USDCx (Circle xReserve) went live on 27 Jan 2026. Canton has a USDCx, Zama has a confidential USDT, and Starknet has STRK20 wrapped assets. Zcash has the deepest shielded base of these and no dollar.</p></div>
+    <div class="card"><h4>P6 · No reference design for auditable-but-private supply</h4><p>Regulators and counterparties want to see that a stablecoin is fully backed. ZSA issuance and burn are transparent while transfers are shielded, which fits that need, but nobody has published the reserve, ledger, key and redemption machinery around it.</p></div>
+  </div>
+
+  <h3>What changes if SDP works</h3>
+  <ul>
+    <li>Zcash gets its first <b>private unit of account</b>: a payment can be hidden and still be for a fixed dollar amount.</li>
+    <li>Each payment creates new notes in the pool, which grows the set that every shielded user hides in.</li>
+    <li>ZEC gains a second job: it is the fee asset for every zUSD transfer, and it is the other side of the first shielded trading pair.</li>
+    <li>Shielded DeFi gets a quote asset, so the first markets are zUSD against ZEC instead of volatile against volatile.</li>
+  </ul>
+</section>
+
+<section id="numbers">
+  <h2><span class="n">3</span>Zcash now, and with SDP at scale</h2>
+  <p class="sub">The left column is observed. The right column is a model at the $1B-a-month scenario (§5), with its assumptions listed under the table.</p>
+
+  <div class="grid g4">
+    <div class="stat"><div class="v">~7,700</div><div class="l">Zcash transactions per day, Q3 2026 average (710,047 in the quarter) <span class="tag obs">observed</span></div></div>
+    <div class="stat"><div class="v">~29%</div><div class="l">of ZEC supply in shielded pools, about 4.9M ZEC, end of Q3 2026 <span class="tag obs">observed</span></div></div>
+    <div class="stat"><div class="v">6.6 TPS</div><div class="l">ceiling for 2-action shielded transfers after ZIP 218 (was ~2.9) <span class="tag obs">observed</span></div></div>
+    <div class="stat"><div class="v">0</div><div class="l">non-ZEC assets transacting on Zcash mainnet today <span class="tag obs">observed</span></div></div>
+  </div>
+
+  <div class="tbl"><table>
+    <thead><tr><th>Metric</th><th>Today</th><th>With SDP at $1B/month <span class="tag mod">model</span></th><th>Why it matters</th></tr></thead>
+    <tbody>
+      <tr><td>Non-ZEC shielded assets</td><td>None on mainnet</td><td>1 reserve-backed dollar, then more ZSAs</td><td>First private stable unit of account</td></tr>
+      <tr><td>Dollar-denominated private payments</td><td>None native</td><td>~5M transfers a month (~167K a day) at a $200 average</td><td>Real commerce volume inside the pool</td></tr>
+      <tr><td>Daily on-chain transactions</td><td>~7,700 (all types)</td><td>+~167K a day from SDP, about 22× today's total</td><td>Zcash goes from sparse to busy</td></tr>
+      <tr><td>Share of 2-action block budget</td><td>~1.4% (upper-bound reading)</td><td>~29% average from SDP alone; ~146% at a 5× peak</td><td>The ceiling is a real design input (§6.5)</td></tr>
+      <tr><td>New notes entering the pool</td><td>Pool of ~124M notes at Q2 2026</td><td>~+10M notes a month (≈ +8% of that level)</td><td>Larger anonymity set for everyone</td></tr>
+      <tr><td>Dollar value held shielded</td><td>$0 stable value</td><td>~$333M outstanding</td><td>A stable balance sheet inside the pool</td></tr>
+      <tr><td>Fees paid in ZEC</td><td>Small</td><td>~100 ZEC a month at 2,000 zats per transfer</td><td>Real but modest; see the note below</td></tr>
+    </tbody></table></div>
+
+  <p class="note"><b>Assumptions.</b> Average ticket $200; one on-chain 2-action transfer per payment; zUSD turns over 3 times a month, so outstanding supply = monthly volume ÷ 3; the block budget is 330 actions per block at 25-second blocks (3,456 blocks a day), so 165 two-action transfers per block and 570,240 a day; fee 1,000 zats per logical action with a 2-action minimum (Zebra's conventional fee since the Q3 2026 change, ZIP 317 framework). Each transfer creates about 2 output notes. Peak is 5× average. "Today" uses Blockworks Q2/Q3 2026 reports; the ~1.4% figure divides all daily transactions by the 2-action capacity, so it is an upper bound.</p>
+  <div class="callout"><b>Honest read on fees.</b> At 2,000 zats a transfer, the ZEC fee flow is small, about 100 ZEC a month even at $1B of volume, and 60% of fees now go to the Network Sustainability Mechanism reserve. The value to Zcash is not fee income. It is utility, a larger anonymity set, and a reason to hold and spend shielded balances.</div>
+</section>
+
+<section id="verticals">
+  <h2><span class="n">4</span>Business verticals</h2>
+  <p class="sub">Two verticals share one asset. Payments gives zUSD velocity; shielded DeFi gives it depth.</p>
+
+  <h3>4.1 Payments</h3>
+  <p>Payments is the first vertical because it needs only transfer, mint and burn, which is exactly what ZSAs provide. Everything fancier waits on more of the stack.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Use case</th><th>Typical ticket</th><th>What zUSD adds</th><th>Capacity fit</th></tr></thead>
+    <tbody>
+      <tr><td><b>Corridor remittance and payouts</b><br><span class="note">LatAm (Peru, Brazil and others), Nigeria</span></td><td>$100–$500</td><td>A dollar balance whose amount and counterparties are not public. Ramps convert to local currency at the edge.</td><td>Many small transfers; batch where possible</td></tr>
+      <tr><td><b>B2B settlement and payroll</b></td><td>$1,000–$50,000</td><td>Confidential supplier terms and salaries on a public-grade settlement rail.</td><td>Best: few, large transfers</td></tr>
+      <tr><td><b>Merchant and invoice payments</b></td><td>$20–$200</td><td>Payer privacy and a stable price, with a ZEC fee of roughly one to three cents.</td><td>Moderate</td></tr>
+      <tr><td><b>Treasury movement</b></td><td>$10,000+</td><td>Moves between desks and wallets without broadcasting positions.</td><td>Best</td></tr>
+    </tbody></table></div>
+  <p class="note">A transfer costs about 2,000 zats. At ZEC prices between $500 and $1,500 that is roughly $0.01 to $0.03, so payments under about $5 are not economic on-chain.</p>
+
+  <h4>Market context <span class="tag obs">observed</span></h4>
+  <ul>
+    <li>Total stablecoin supply was about $288.9B on 16 Nov 2026, with USDT near 60% and USDC near 24% (DefiLlama via Stablecoin Insider).</li>
+    <li>Stablecoin payments are put at about $482B for 2026, up about 45%. Latin America stablecoin volume was about $324B in 2025.</li>
+    <li>Zodl reported over $600M of ZEC swaps between Oct 2025 and its March 2026 funding announcement, roughly $110M a month over those five months. That is the closest existing measure of dollar-in, ZEC-out demand on Zcash.</li>
+  </ul>
+  <p>SDP does not operate ramps or hold licences for them. It exposes a gateway API and a claim-secret redemption flow, and corridor operators integrate those. This keeps the protocol neutral and puts local legal duties (for example, Peru's AML-only VASP regime or Brazil's central-bank rules in force since Feb 2026) with the party that has the local relationship.</p>
+
+  <h3>4.2 Shielded-native DeFi</h3>
+  <p>Zcash has no general shielded smart contracts. SDP therefore treats DeFi as a ladder of mechanisms, each unlocking more, each with a named caveat. Nothing below Stage 1 is assumed to work until it is built and tested.</p>
+
+  <figure class="fig">
+<svg viewBox="0 0 1000 440" role="img" aria-label="Ladder of shielded DeFi mechanisms from atomic swaps at the base to L2 programmability at the top, with status and trust for each.">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+  </defs>
+  <text class="s-h" x="20" y="24">Mechanism</text><text class="s-h" x="470" y="24">Privacy</text><text class="s-h" x="620" y="24">Trust</text><text class="s-h" x="790" y="24">Status</text>
+  <!-- rows from top (latest) to bottom (first) -->
+  <rect class="s-box" x="10" y="36" width="980" height="62" rx="10"/>
+  <text class="s-t" x="24" y="62">Stage 5 · L2 / programmability</text><text class="s-s" x="24" y="82">Starknet-style L2 settling to Zcash via a STARK-verify TZE; Zoro light client</text>
+  <text class="s-m" x="470" y="70">Depends on design</text><text class="s-m" x="620" y="70">Prover + verifier set</text><text class="s-s" x="790" y="64">In development;</text><text class="s-s" x="790" y="82">needs TZE activation</text>
+
+  <rect class="s-box" x="10" y="106" width="980" height="62" rx="10"/>
+  <text class="s-t" x="24" y="132">Stage 4 · Intent routing for cross-chain legs</text><text class="s-s" x="24" y="152">NEAR Intents, Maya: optional liquidity adapter, off by default for private flows</text>
+  <text class="s-m" x="470" y="140">Leaks source leg</text><text class="s-m" x="620" y="140">Solver network</text><text class="s-s" x="790" y="134">Live today for ZEC;</text><text class="s-s" x="790" y="152">verify privacy per leg</text>
+
+  <rect class="s-box" x="10" y="176" width="980" height="62" rx="10"/>
+  <text class="s-t" x="24" y="202">Stage 3 · Pooled liquidity (FROST-custodied AMM)</text><text class="s-s" x="24" y="222">Pool notes held by a threshold group; invariant proven in a circuit (ZPrivDEX-style)</text>
+  <text class="s-m" x="470" y="210">Trades hidden</text><text class="s-m" x="620" y="210">t-of-n custodians</text><text class="s-s" x="790" y="204">Forum proposal;</text><text class="s-s" x="790" y="222">v1 limits stated</text>
+
+  <rect class="s-box" x="10" y="246" width="980" height="62" rx="10"/>
+  <text class="s-t" x="24" y="272">Stage 2 · RFQ and off-chain matching, shielded settlement</text><text class="s-s" x="24" y="292">Market makers quote; matcher pairs; settlement is an atomic swap in the pool</text>
+  <text class="s-m" x="470" y="280">Quotes visible</text><text class="s-m" x="620" y="280">Liveness only</text><text class="s-s" x="790" y="274">Buildable on Stage 1;</text><text class="s-s" x="790" y="292">no consensus change</text>
+
+  <rect class="s-acc" x="10" y="316" width="980" height="62" rx="10"/>
+  <text class="s-t" x="24" y="342">Stage 1 · Atomic asset swaps (ZIP 228 Action Groups)</text><text class="s-s" x="24" y="362">Peer-to-peer swap of zUSD for ZEC or another ZSA in one shielded transaction</text>
+  <text class="s-m" x="470" y="350">Full</text><text class="s-m" x="620" y="350">Trustless</text><text class="s-s" x="790" y="344">Specified; single-group</text><text class="s-s" x="790" y="362">in QEDIT code today</text>
+
+  <rect class="s-ok" x="10" y="386" width="980" height="46" rx="10"/>
+  <text class="s-t" x="24" y="414">Stage 0 · zUSD itself: issue, transfer, burn (ZIP 226/227)</text>
+  <text class="s-m" x="470" y="414">Transfers hidden</text><text class="s-m" x="620" y="414">Reserve operators</text><text class="s-s" x="790" y="414">Testnet tooling exists</text>
+</svg>
+    <figcaption>Figure 2. The DeFi ladder. Stages 0 to 2 need no new consensus rules once ZSAs activate; Stages 3 to 5 each carry open design or activation risk.</figcaption>
+  </figure>
+
+  <div class="grid g2">
+    <div class="card"><h4>Why a dollar comes first</h4><p>A swap needs a quote asset. A ZEC-only market prices volatile against volatile and cannot support payroll, credit or merchant pricing. zUSD gives every later mechanism a stable denominator and gives market makers a hedgeable inventory.</p></div>
+    <div class="card"><h4>What is left for later</h4><p>Lending, collateralised credit and derivatives need on-chain state that Zcash does not have in the shielded pool. They are out of scope until Stage 5 or a protocol-level primitive exists, and the spec says so rather than promising them.</p></div>
+  </div>
+</section>
+
+<section id="volumes">
+  <h2><span class="n">5</span>Volume scenarios</h2>
+  <p class="sub">Four scenarios, from a first pilot to a stretch case that needs more capacity than Zcash has today. All are <span class="tag mod">model</span> outputs.</p>
+
+  <div class="tbl"><table>
+    <thead><tr><th>Scenario</th><th class="num">Monthly volume</th><th class="num">Transfers/day</th><th class="num">Block budget used (avg)</th><th class="num">Outstanding zUSD</th><th class="num">Illustrative DeFi swaps/mo</th><th class="num">New notes/mo</th><th class="num">Fee at 20 bps, per year</th></tr></thead>
+    <tbody>
+      <tr><td><b>Pilot</b></td><td class="num">$5M</td><td class="num">833</td><td class="num">0.15%</td><td class="num">$1.7M</td><td class="num">$2.0M</td><td class="num">50K</td><td class="num">$120K</td></tr>
+      <tr><td><b>Traction</b></td><td class="num">$100M</td><td class="num">16.7K</td><td class="num">2.9%</td><td class="num">$33M</td><td class="num">$40M</td><td class="num">1.0M</td><td class="num">$2.4M</td></tr>
+      <tr><td><b>Scale</b></td><td class="num">$1B</td><td class="num">167K</td><td class="num">29%</td><td class="num">$333M</td><td class="num">$400M</td><td class="num">10M</td><td class="num">$24M</td></tr>
+      <tr><td><b>Stretch</b></td><td class="num">$10B</td><td class="num">1.67M</td><td class="num">292%</td><td class="num">$3.3B</td><td class="num">$4.0B</td><td class="num">100M</td><td class="num">$240M</td></tr>
+    </tbody></table></div>
+  <p class="note"><b>How to read it.</b> Transfers/day assumes a $200 average ticket and one 2-action transfer per payment. Outstanding zUSD assumes 3 turns a month. Illustrative DeFi swaps assume 30% of outstanding zUSD is active in markets and turns over 4 times a month. Fee at 20 bps applies to payment volume only and is a protocol parameter, not a promise: it funds operators, audits and maintenance, and can be set lower.</p>
+
+  <figure class="fig">
+<svg viewBox="0 0 1000 410" role="img" aria-label="Log-scale chart of transactions per day: Zcash today, SDP at four volume scenarios, the ZIP 218 capacity ceiling, and the Tachyon design target.">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+  </defs>
+  <text class="s-h" x="20" y="22">Transactions per day (log scale)</text>
+  <!-- gridlines at decades 1e2..1e10 : x = 250 + k*88.75 -->
+  <g>
+    <line class="s-ln" x1="250" y1="38" x2="250" y2="368"/><line class="s-ln" x1="338.75" y1="38" x2="338.75" y2="368"/><line class="s-ln" x1="427.5" y1="38" x2="427.5" y2="368"/><line class="s-ln" x1="516.25" y1="38" x2="516.25" y2="368"/><line class="s-ln" x1="605" y1="38" x2="605" y2="368"/><line class="s-ln" x1="693.75" y1="38" x2="693.75" y2="368"/><line class="s-ln" x1="782.5" y1="38" x2="782.5" y2="368"/><line class="s-ln" x1="871.25" y1="38" x2="871.25" y2="368"/><line class="s-ln" x1="960" y1="38" x2="960" y2="368"/>
+    <text class="s-s" x="250" y="388" text-anchor="middle">100</text><text class="s-s" x="338.75" y="388" text-anchor="middle">1K</text><text class="s-s" x="427.5" y="388" text-anchor="middle">10K</text><text class="s-s" x="516.25" y="388" text-anchor="middle">100K</text><text class="s-s" x="605" y="388" text-anchor="middle">1M</text><text class="s-s" x="693.75" y="388" text-anchor="middle">10M</text><text class="s-s" x="782.5" y="388" text-anchor="middle">100M</text><text class="s-s" x="871.25" y="388" text-anchor="middle">1B</text><text class="s-s" x="960" y="388" text-anchor="middle">10B</text>
+  </g>
+  <!-- rows -->
+  <text class="s-m" x="238" y="64" text-anchor="end">Zcash today (all transactions)</text>
+  <rect class="s-bar3" x="250" y="48" width="167.4" height="22" rx="3"/><text class="s-s" x="424" y="64">~7,700</text>
+
+  <text class="s-m" x="238" y="108" text-anchor="end">SDP · $5M a month</text>
+  <rect class="s-bar" x="250" y="92" width="81.7" height="22" rx="3"/><text class="s-s" x="338" y="108">833</text>
+
+  <text class="s-m" x="238" y="152" text-anchor="end">SDP · $100M a month</text>
+  <rect class="s-bar" x="250" y="136" width="197.2" height="22" rx="3"/><text class="s-s" x="454" y="152">16.7K</text>
+
+  <text class="s-m" x="238" y="196" text-anchor="end">SDP · $1B a month</text>
+  <rect class="s-bar" x="250" y="180" width="286" height="22" rx="3"/><text class="s-s" x="543" y="196">167K</text>
+
+  <text class="s-m" x="238" y="240" text-anchor="end">SDP · $10B a month</text>
+  <rect class="s-bar" x="250" y="224" width="374.7" height="22" rx="3"/><text class="s-s" x="631" y="240">1.67M</text>
+
+  <text class="s-m" x="238" y="284" text-anchor="end">ZIP 218 ceiling (2-action)</text>
+  <rect class="s-bar2" x="250" y="268" width="333.4" height="22" rx="3"/><text class="s-s" x="590" y="284">570K</text>
+
+  <text class="s-m" x="238" y="328" text-anchor="end">Tachyon design target (50K TPS)</text>
+  <rect class="s-bar2" x="250" y="312" width="677.6" height="22" rx="3"/><text class="s-s" x="838" y="328" style="fill:#fff">4.3B</text>
+
+  <line x1="583.4" y1="40" x2="583.4" y2="366" stroke="var(--warn)" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text class="s-s" x="590" y="52" style="fill:var(--warn);font-weight:700">today's capacity ceiling</text>
+</svg>
+    <figcaption>Figure 3. Demand against capacity. The Scale scenario fits under today's ceiling on average but not at a 5× peak; the Stretch scenario does not fit without a capacity change. The Tachyon bar is a published design target, not a shipped capability.</figcaption>
+  </figure>
+
+  <h3>What the numbers say</h3>
+  <ul>
+    <li><b>Pilot and Traction fit comfortably.</b> Even Traction uses under 3% of the shielded budget on average, so early growth is limited by demand and integrations, not block space.</li>
+    <li><b>Scale is a ticket-size problem.</b> At $1B a month with 5× peaks, the whole shielded budget is consumed unless the average ticket is about $290 or higher; leaving half the budget for everyone else needs about $600. The levers are larger tickets (B2B), batched payouts, and netting inside the gateway.</li>
+    <li><b>Stretch needs Tachyon-class capacity.</b> It is only reachable if recursive-proof scaling ships, or a block-size rise such as the community NU8 idea (8MB, a proposal only) is adopted, or settlement moves to an L2.</li>
+    <li><b>Benchmark.</b> The Traction scenario roughly matches the ~$110M a month that Zodl reported for ZEC swaps in late 2025 and early 2026; Scale is about nine times that. Those swaps were ZEC-denominated and largely routed through public legs, so they show appetite, not a guarantee that the same users will hold and spend a private dollar.</li>
+  </ul>
+</section>
+
+<section id="architecture">
+  <h2><span class="n">6</span>Architecture</h2>
+  <p class="sub">Five drawings: the system, the mint flow, the redemption flow, key custody, and the capacity path. Component names are working names for the reference implementation.</p>
+
+  <h3>6.1 System</h3>
+  <figure class="fig">
+<svg viewBox="0 0 1000 600" role="img" aria-label="System architecture: clients call a gateway; a ledger coordinates four workers; workers use a reserve-chain adapter toward Base and a Zcash adapter toward Zebra; a threshold signer authorises both adapters; a proof-of-reserves feed is read by independent watchers.">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+  </defs>
+  <!-- Clients -->
+  <text class="s-h" x="14" y="28">Clients</text>
+  <rect class="s-box" x="14" y="44" width="190" height="62" rx="10"/><text class="s-t" x="28" y="70">ZSA-capable wallet</text><text class="s-s" x="28" y="90">holds zUSD notes</text>
+  <rect class="s-box" x="14" y="124" width="190" height="62" rx="10"/><text class="s-t" x="28" y="150">Ramps, payment apps</text><text class="s-s" x="28" y="170">corridor integrators</text>
+  <rect class="s-box" x="14" y="204" width="190" height="62" rx="10"/><text class="s-t" x="28" y="230">Market makers</text><text class="s-s" x="28" y="250">quote and settle swaps</text>
+  <rect class="s-box" x="14" y="284" width="190" height="62" rx="10"/><text class="s-t" x="28" y="310">Independent watchers</text><text class="s-s" x="28" y="330">recompute supply vs reserve</text>
+  <path class="s-ln" d="M204 75 L222 75 M204 155 L222 155 M204 235 L222 235 M222 75 L222 235" style="stroke:var(--ink-2);stroke-width:1.4"/>
+  <path class="s-ar" d="M222 88 L248 88"/>
+  <path class="s-ard" d="M204 315 L224 315 L224 523 L248 523"/>
+
+  <!-- Services -->
+  <rect class="s-frame" x="232" y="22" width="510" height="574" rx="16"/>
+  <text class="s-h" x="248" y="44">SDP services (Rust, Tokio, Axum)</text>
+  <rect class="s-box" x="248" y="62" width="150" height="52" rx="10"/><text class="s-t" x="260" y="85">Gateway API</text><text class="s-s" x="260" y="102">auth, quotes</text>
+  <rect class="s-box" x="410" y="62" width="150" height="52" rx="10"/><text class="s-t" x="422" y="85">Policy hook</text><text class="s-s" x="422" y="102">screening plug-in</text>
+  <rect class="s-box" x="572" y="62" width="154" height="52" rx="10"/><text class="s-t" x="584" y="85">Liquidity adapter</text><text class="s-s" x="584" y="102">optional, default off</text>
+
+  <rect class="s-acc" x="248" y="138" width="478" height="84" rx="12"/>
+  <text class="s-t" x="264" y="161">Ledger</text>
+  <text class="s-s" x="264" y="180">double-entry PostgreSQL · transactional outbox · idempotency keys</text>
+  <text class="s-s" x="264" y="196">append-only audit log</text>
+  <text class="s-s" x="264" y="212">accounts: reserve, liability, staging, ZEC fee float, pending mint, pending burn</text>
+
+  <rect class="s-box" x="248" y="248" width="112" height="64" rx="10"/><text class="s-t" x="259" y="272">Reserve</text><text class="s-t" x="259" y="288">watcher</text><text class="s-s" x="259" y="304">Base deposits</text>
+  <rect class="s-box" x="370" y="248" width="112" height="64" rx="10"/><text class="s-t" x="381" y="272">Payout</text><text class="s-t" x="381" y="288">worker</text><text class="s-s" x="381" y="304">release USDC</text>
+  <rect class="s-box" x="492" y="248" width="112" height="64" rx="10"/><text class="s-t" x="503" y="272">Issuer</text><text class="s-t" x="503" y="288">worker</text><text class="s-s" x="503" y="304">mint, stage</text>
+  <rect class="s-box" x="614" y="248" width="112" height="64" rx="10"/><text class="s-t" x="625" y="272">Burn</text><text class="s-t" x="625" y="288">watcher</text><text class="s-s" x="625" y="304">verify at depth</text>
+
+  <rect class="s-box" x="248" y="340" width="230" height="72" rx="12"/><text class="s-t" x="262" y="364">ReserveChain adapter</text><text class="s-s" x="262" y="384">Base RPC client, finality tiers,</text><text class="s-s" x="262" y="400">deposit scan, payout builder</text>
+  <rect class="s-box" x="496" y="340" width="230" height="72" rx="12"/><text class="s-t" x="510" y="364">ZcashAssetAdapter (trait)</text><text class="s-s" x="510" y="384">librustzcash + ZSA branch;</text><text class="s-s" x="510" y="400">build, prove, submit, scan</text>
+
+  <rect class="s-warn" x="248" y="436" width="478" height="56" rx="12"/><text class="s-t" x="262" y="460">Threshold signer</text><text class="s-s" x="262" y="478">FROST / HSM / MPC · issuer, staging, reserve-release keys · workers hold none</text>
+
+  <rect class="s-box" x="248" y="506" width="478" height="34" rx="10"/><text class="s-m" x="262" y="528">Proof-of-reserves feed: issued − burned vs attested reserve, signed</text>
+  <rect class="s-box" x="248" y="550" width="478" height="32" rx="10"/><text class="s-m" x="262" y="570">Observability: metrics, drift alerts, finality dashboards, runbooks</text>
+
+  <!-- Reserve chain (left, lower) -->
+  <text class="s-h" x="14" y="368">Reserve chain</text>
+  <rect class="s-frame" x="10" y="376" width="198" height="214" rx="14"/>
+  <rect class="s-box" x="22" y="390" width="174" height="84" rx="10"/><text class="s-t" x="34" y="414">USDC reserve custody</text><text class="s-s" x="34" y="434">multisig or MPC,</text><text class="s-s" x="34" y="450">segregated, attested</text>
+  <rect class="s-box" x="22" y="486" width="174" height="92" rx="10"/><text class="s-t" x="34" y="510">Base RPC, finality</text><text class="s-s" x="34" y="530">preconf ~200 ms</text><text class="s-s" x="34" y="546">12 conf ~3 min</text><text class="s-s" x="34" y="562">batch ~20 min</text>
+
+  <!-- Zcash (right) -->
+  <text class="s-h" x="780" y="28">Zcash</text>
+  <rect class="s-frame" x="770" y="40" width="216" height="330" rx="14"/>
+  <rect class="s-box" x="784" y="56" width="188" height="70" rx="10"/><text class="s-t" x="796" y="80">Zebra full node</text><text class="s-s" x="796" y="100">consensus node</text><text class="s-s" x="796" y="114">+ Zakura cross-check</text>
+  <rect class="s-box" x="784" y="140" width="188" height="60" rx="10"/><text class="s-t" x="796" y="164">Zaino indexer</text><text class="s-s" x="796" y="184">compact blocks, scanning</text>
+  <rect class="s-ok" x="784" y="214" width="188" height="142" rx="10"/><text class="s-t" x="796" y="238">Ironwood pool</text><text class="s-s" x="796" y="260">zUSD and ZEC notes</text><text class="s-s" x="796" y="276">shielded transfers</text><text class="s-s" x="796" y="292">public issue and burn</text><text class="s-s" x="796" y="318">Zcash network and miners</text><text class="s-s" x="796" y="334">order and include txs</text>
+
+  <text class="s-s" x="784" y="410">Solid arrow: request or data flow</text>
+  <text class="s-s" x="784" y="428">Dashed: read-only</text>
+  <text class="s-s" x="784" y="446">Red box: key material</text>
+
+  <!-- arrows inside -->
+  <path class="s-ar" d="M323 114 L323 138"/><path class="s-ar" d="M485 114 L485 138"/><path class="s-ar" d="M649 114 L649 138"/>
+  <path class="s-ar" d="M304 222 L304 248"/><path class="s-ar" d="M426 222 L426 248"/><path class="s-ar" d="M548 222 L548 248"/><path class="s-ar" d="M670 222 L670 248"/>
+  <path class="s-ar" d="M304 312 L304 340"/><path class="s-ar" d="M426 312 L426 340"/><path class="s-ar" d="M548 312 L548 340"/><path class="s-ar" d="M670 312 L670 340"/>
+  <path class="s-ar" d="M363 412 L363 436"/><path class="s-ar" d="M611 412 L611 436"/>
+  <path class="s-ar" d="M248 376 L196 420"/><path class="s-ar" d="M248 398 L196 520"/>
+  <path class="s-ar" d="M726 366 L784 98"/><path class="s-ard" d="M726 392 L784 172"/>
+</svg>
+    <figcaption>Figure 4. System components. The ledger is the single source of truth; every external action is an outbox row that a worker executes idempotently.</figcaption>
+  </figure>
+
+  <h4>Design rules behind the drawing</h4>
+  <ul>
+    <li><b>Ledger first.</b> No worker acts on chain data directly. A watcher writes an event to the ledger; the ledger decides what is owed; the outbox hands work to the issuer or payout worker. A crash or reorg replays safely because every step is keyed on an external id.</li>
+    <li><b>Adapters isolate churn.</b> Everything Zcash-specific sits behind <code>ZcashAssetAdapter</code>, and everything reserve-chain-specific behind a <code>ReserveChain</code> trait. Upstream breaks (see §8) touch one crate.</li>
+    <li><b>Signing is a separate trust domain.</b> Workers never hold keys. They send a canonical signing request to the signer, which checks it against policy (amount caps, rate limits, ledger-approved id) before producing a signature.</li>
+    <li><b>Watchers are first-class.</b> The proof-of-reserves feed is what outside parties verify against, so it ships in v1, not later.</li>
+  </ul>
+
+  <pre><code>// Illustrative sketch of the Zcash-facing boundary (not final API)
+pub trait ZcashAssetAdapter {
+    async fn build_issue(&self, asset: AssetDesc, outs: Vec&lt;IssueOutput&gt;) -&gt; Result&lt;UnsignedIssue&gt;;
+    async fn attach_issue_auth(&self, tx: UnsignedIssue, sig: SchnorrSig) -&gt; Result&lt;SignedTx&gt;;
+    async fn build_transfer(&amp;self, from: &amp;StagingNote, to: UnifiedAddress,
+                            amount: u64, fee: Zats) -&gt; Result&lt;ProvenTx&gt;;
+    async fn submit(&amp;self, tx: SignedTx) -&gt; Result&lt;TxId&gt;;
+    fn scan_burns(&amp;self, asset: AssetId, from: Height) -&gt; impl Stream&lt;Item = BurnEvent&gt;;
+}</code></pre>
+
+  <h3>6.2 Mint flow</h3>
+  <p>Issuance in ZIP 227 is transparent and names its recipient, so issuing straight to a user would publish the user's address. SDP therefore <b>mints to a protocol-held staging inventory in batches</b>, then pays users from that inventory with ordinary shielded transfers. <span class="tag hyp">design hypothesis</span></p>
+
+  <figure class="fig">
+<svg viewBox="0 0 1000 500" role="img" aria-label="Sequence diagram of minting: wallet requests deposit, sends USDC on Base, watcher records it, ledger queues issuance, signer authorises, issue transaction lands on Zcash, then a shielded transfer delivers zUSD to the wallet.">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+  </defs>
+  <g>
+    <rect class="s-box" x="20" y="14" width="120" height="34" rx="8"/><text class="s-t" x="80" y="36" text-anchor="middle">Wallet</text>
+    <rect class="s-box" x="170" y="14" width="140" height="34" rx="8"/><text class="s-t" x="240" y="36" text-anchor="middle">Gateway + ledger</text>
+    <rect class="s-box" x="350" y="14" width="120" height="34" rx="8"/><text class="s-t" x="410" y="36" text-anchor="middle">Base reserve</text>
+    <rect class="s-box" x="510" y="14" width="120" height="34" rx="8"/><text class="s-t" x="570" y="36" text-anchor="middle">Issuer worker</text>
+    <rect class="s-box" x="670" y="14" width="140" height="34" rx="8"/><text class="s-t" x="740" y="36" text-anchor="middle">Threshold signer</text>
+    <rect class="s-box" x="850" y="14" width="120" height="34" rx="8"/><text class="s-t" x="910" y="36" text-anchor="middle">Zcash</text>
+    <line class="s-life" x1="80" y1="48" x2="80" y2="480"/><line class="s-life" x1="240" y1="48" x2="240" y2="480"/><line class="s-life" x1="410" y1="48" x2="410" y2="480"/><line class="s-life" x1="570" y1="48" x2="570" y2="480"/><line class="s-life" x1="740" y1="48" x2="740" y2="480"/><line class="s-life" x1="910" y1="48" x2="910" y2="480"/>
+  </g>
+  <path class="s-ar" d="M80 84 L238 84"/><text class="s-num" x="86" y="78">1</text><text class="s-m" x="100" y="78">request deposit (amount, receiver)</text>
+  <path class="s-ard" d="M238 114 L82 114"/><text class="s-num" x="226" y="108" text-anchor="end">2</text><text class="s-m" x="214" y="108" text-anchor="end"></text><text class="s-s" x="100" y="130">Base deposit address + quote id</text>
+  <path class="s-ar" d="M80 158 L408 158"/><text class="s-num" x="86" y="152">3</text><text class="s-m" x="100" y="152">USDC transfer (public)</text>
+  <path class="s-ar" d="M408 196 L242 196"/><text class="s-num" x="396" y="190" text-anchor="end">4</text><text class="s-m" x="382" y="190" text-anchor="end">deposit seen at finality tier</text>
+  <path class="s-ar" d="M242 236 L568 236"/><text class="s-num" x="248" y="230">5</text><text class="s-m" x="262" y="230">credit ledger, outbox: issue</text>
+  <path class="s-ar" d="M570 276 L738 276"/><text class="s-num" x="576" y="270">6</text><text class="s-m" x="590" y="270">sign IssueBundle (threshold)</text>
+  <path class="s-ard" d="M738 306 L572 306"/><text class="s-s" x="590" y="322">signature</text>
+  <path class="s-ar" d="M570 352 L908 352"/><text class="s-num" x="576" y="346">7</text><text class="s-m" x="590" y="346">Issue tx to staging notes (public issuance)</text>
+  <path class="s-ark" d="M908 412 L82 412"/><text class="s-num" x="896" y="406" text-anchor="end">8</text><text class="s-m" x="882" y="406" text-anchor="end">shielded transfer: staging inventory to wallet (private)</text>
+  <text class="s-s" x="100" y="450">The wallet's address never appears in the issuance. Batching step 7 across many deposits also breaks timing links.</text>
+  <rect x="396" y="172" width="28" height="60" rx="6" fill="none" stroke="var(--accent)" stroke-dasharray="4 3" opacity="0"/>
+</svg>
+    <figcaption>Figure 5. Mint. Steps 3, 4 and 7 are public; step 8 is the only step that touches the user's receiving address, and it is shielded.</figcaption>
+  </figure>
+
+  <p><b>Finality tiers.</b> The ledger can credit at different confidence levels: a preconfirmation of about 200 ms for small, capped amounts, about 3 minutes (12 confirmations, the level Circle uses for Base) for ordinary amounts, and about 20 minutes (batch finality) for large ones. The tier is a risk setting per amount band, so a reserve-chain reorg cannot mint unbacked zUSD above the cap.</p>
+
+  <h3>6.3 Redemption flow</h3>
+  <p>A ZSA burn is transparent and reveals asset and amount, but carries no payout destination. SDP binds the payout to the burner with an <b>off-chain one-time claim secret</b>: register first, burn second, claim third. <span class="tag hyp">design hypothesis</span></p>
+
+  <figure class="fig">
+<svg viewBox="0 0 1000 500" role="img" aria-label="Sequence diagram of redemption: wallet registers a redemption with a secret hash, burns zUSD on Zcash, watcher verifies at depth, wallet submits txid and secret, ledger queues payout, payout worker sends USDC on Base.">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+  </defs>
+  <g>
+    <rect class="s-box" x="20" y="14" width="120" height="34" rx="8"/><text class="s-t" x="80" y="36" text-anchor="middle">Wallet</text>
+    <rect class="s-box" x="170" y="14" width="140" height="34" rx="8"/><text class="s-t" x="240" y="36" text-anchor="middle">Gateway + ledger</text>
+    <rect class="s-box" x="350" y="14" width="120" height="34" rx="8"/><text class="s-t" x="410" y="36" text-anchor="middle">Zcash</text>
+    <rect class="s-box" x="510" y="14" width="120" height="34" rx="8"/><text class="s-t" x="570" y="36" text-anchor="middle">Burn watcher</text>
+    <rect class="s-box" x="670" y="14" width="140" height="34" rx="8"/><text class="s-t" x="740" y="36" text-anchor="middle">Payout + signer</text>
+    <rect class="s-box" x="850" y="14" width="120" height="34" rx="8"/><text class="s-t" x="910" y="36" text-anchor="middle">Base reserve</text>
+    <line class="s-life" x1="80" y1="48" x2="80" y2="480"/><line class="s-life" x1="240" y1="48" x2="240" y2="480"/><line class="s-life" x1="410" y1="48" x2="410" y2="480"/><line class="s-life" x1="570" y1="48" x2="570" y2="480"/><line class="s-life" x1="740" y1="48" x2="740" y2="480"/><line class="s-life" x1="910" y1="48" x2="910" y2="480"/>
+  </g>
+  <path class="s-ar" d="M80 84 L238 84"/><text class="s-num" x="86" y="78">1</text><text class="s-m" x="100" y="78">register: amount, Base address, H(secret)</text>
+  <path class="s-ard" d="M238 114 L82 114"/><text class="s-s" x="100" y="130">redemption id + expiry</text>
+  <path class="s-ark" d="M80 168 L408 168"/><text class="s-num" x="86" y="162">2</text><text class="s-m" x="100" y="162">burn zUSD (public: asset + amount)</text>
+  <path class="s-ar" d="M410 208 L568 208"/><text class="s-num" x="416" y="202">3</text><text class="s-m" x="430" y="202">burn event seen</text>
+  <path class="s-ar" d="M568 238 L242 238"/><text class="s-num" x="556" y="232" text-anchor="end">4</text><text class="s-m" x="542" y="232" text-anchor="end">verified at depth N</text>
+  <path class="s-ar" d="M80 284 L238 284"/><text class="s-num" x="86" y="278">5</text><text class="s-m" x="100" y="278">claim: burn txid + secret</text>
+  <path class="s-ar" d="M242 324 L738 324"/><text class="s-num" x="248" y="318">6</text><text class="s-m" x="262" y="318">match registration, outbox: release USDC</text>
+  <path class="s-ar" d="M740 364 L908 364"/><text class="s-num" x="746" y="358">7</text><text class="s-m" x="760" y="358">USDC to Base address (public)</text>
+  <text class="s-s" x="100" y="410">If the same amount is burned by two users, the txid plus secret in step 5 decides who is paid; a burn with no claim stays unpaid until its expiry policy runs.</text>
+  <text class="s-s" x="100" y="430">Fixed denominations and randomised release delay reduce the burn-to-payout correlation (§9, T6).</text>
+</svg>
+    <figcaption>Figure 6. Redemption. The secret never appears on-chain; it proves that the party asking for the payout is the party who registered it.</figcaption>
+  </figure>
+
+  <h3>6.4 Trust and key custody</h3>
+  <figure class="fig">
+<svg viewBox="0 0 1000 400" role="img" aria-label="Three key domains: issuer key, staging inventory spend key, and reserve release key, each with what it can do, the blast radius, and the controls.">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+  </defs>
+  <rect class="s-warn" x="14" y="14" width="310" height="300" rx="14"/>
+  <text class="s-h" x="30" y="40" style="fill:var(--warn)">Issuer key</text>
+  <text class="s-t" x="30" y="66">Authorises issuance (ZIP 227)</text>
+  <text class="s-m" x="30" y="94">Scheme: BIP-340 Schnorr on secp256k1;</text><text class="s-m" x="30" y="112">threshold variant via FROST (verify)</text>
+  <text class="s-s" x="30" y="142">Worst case</text><text class="s-m" x="30" y="160">Attacker mints unbacked zUSD.</text><text class="s-m" x="30" y="178">Visible at once on-chain.</text>
+  <text class="s-s" x="30" y="208">Controls</text><text class="s-m" x="30" y="226">t-of-n shares, separate operators</text><text class="s-m" x="30" y="244">Per-epoch mint cap in signer policy</text><text class="s-m" x="30" y="262">Never finalized; rotation = new asset</text><text class="s-m" x="30" y="280">Watchers alarm on supply &gt; reserve</text>
+
+  <rect class="s-acc" x="344" y="14" width="310" height="300" rx="14"/>
+  <text class="s-h" x="360" y="40">Staging inventory key</text>
+  <text class="s-t" x="360" y="66">Spends notes to pay users</text>
+  <text class="s-m" x="360" y="94">Scheme: rerandomized FROST for</text><text class="s-m" x="360" y="112">spend authorization (ZIP 312)</text>
+  <text class="s-s" x="360" y="142">Worst case</text><text class="s-m" x="360" y="160">Theft of the staged balance only.</text><text class="s-m" x="360" y="178">Bounded by inventory size.</text>
+  <text class="s-s" x="360" y="208">Controls</text><text class="s-m" x="360" y="226">Small, refilled inventory</text><text class="s-m" x="360" y="244">Rate limits, destination checks</text><text class="s-m" x="360" y="262">Separate share holders from issuer</text><text class="s-m" x="360" y="280">User notes never held by protocol</text>
+
+  <rect class="s-info" x="674" y="14" width="312" height="300" rx="14"/>
+  <text class="s-h" x="690" y="40" style="fill:var(--info)">Reserve release key</text>
+  <text class="s-t" x="690" y="66">Moves USDC out of custody</text>
+  <text class="s-m" x="690" y="94">Scheme: multisig or MPC on the</text><text class="s-m" x="690" y="112">reserve chain; chain-native</text>
+  <text class="s-s" x="690" y="142">Worst case</text><text class="s-m" x="690" y="160">Reserve drained; supply unbacked.</text><text class="s-m" x="690" y="178">Largest single risk.</text>
+  <text class="s-s" x="690" y="208">Controls</text><text class="s-m" x="690" y="226">Release only against a ledger-approved</text><text class="s-m" x="690" y="244">redemption id; daily outflow cap</text><text class="s-m" x="690" y="262">Time-delayed large releases</text><text class="s-m" x="690" y="280">Independent attestation of balance</text>
+
+  <rect class="s-box" x="14" y="334" width="972" height="52" rx="10"/>
+  <text class="s-t" x="30" y="358">Public check</text><text class="s-m" x="130" y="358">Issuance and burn are transparent, so anyone can sum them and compare with the attested reserve (I1). Hiding transfers does not hide supply.</text>
+  <text class="s-s" x="30" y="376">Separate share holders per domain; no operator holds shares in two domains.</text>
+</svg>
+    <figcaption>Figure 7. Three key domains with separate holders. FROST for ZIP 227's secp256k1 Schnorr scheme is a design hypothesis to confirm with the Zcash Foundation's reference crates before use.</figcaption>
+  </figure>
+
+  <h3>6.5 Capacity and growth path</h3>
+  <p>Zcash now shares a <b>330-unit shielded budget per block</b> (ZIP 218): Orchard up to 330 actions, Ironwood up to 330, Sapling up to 300, counted together. At 25-second blocks that is about 6.6 two-action transfers a second. Whether ZSA actions draw from the same budget is an open question (§11, Q1); this document assumes they do.</p>
+  <figure class="fig">
+<svg viewBox="0 0 1000 250" role="img" aria-label="Growth path in four stages: today under ZIP 218, then batching and larger tickets, then a possible block-size rise, then Tachyon recursive proofs.">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+  </defs>
+  <rect class="s-ok" x="14" y="30" width="222" height="150" rx="12"/><text class="s-h" x="28" y="54" style="fill:var(--ok)">Now</text><text class="s-t" x="28" y="80">ZIP 218 budget</text><text class="s-m" x="28" y="104">6.6 TPS, 570K a day</text><text class="s-s" x="28" y="128">25 s blocks, shared 330</text><text class="s-s" x="28" y="144">actions per block.</text><text class="s-s" x="28" y="164">Supports Pilot, Traction.</text>
+  <rect class="s-acc" x="262" y="30" width="222" height="150" rx="12"/><text class="s-h" x="276" y="54">SDP-side levers</text><text class="s-t" x="276" y="80">Batch and net</text><text class="s-m" x="276" y="104">Larger tickets, B2B first</text><text class="s-s" x="276" y="128">Gateway nets flows;</text><text class="s-s" x="276" y="144">batched payouts.</text><text class="s-s" x="276" y="164">Stretches toward Scale.</text>
+  <rect class="s-info" x="510" y="30" width="222" height="150" rx="12"/><text class="s-h" x="524" y="54" style="fill:var(--info)">Possible NU8</text><text class="s-t" x="524" y="80">Bigger blocks</text><text class="s-m" x="524" y="104">Community idea: 8 MB</text><text class="s-s" x="524" y="128">A proposal only; wallet</text><text class="s-s" x="524" y="144">sync cost rises with it.</text><text class="s-s" x="524" y="164">Not planned on.</text>
+  <rect class="s-info" x="758" y="30" width="228" height="150" rx="12"/><text class="s-h" x="772" y="54" style="fill:var(--info)">Tachyon</text><text class="s-t" x="772" y="80">Recursive proofs</text><text class="s-m" x="772" y="104">Design target ~50K TPS</text><text class="s-s" x="772" y="128">Udon crate upstreamed to</text><text class="s-s" x="772" y="144">Zakura Common; not active</text><text class="s-s" x="772" y="164">on mainnet.</text>
+  <path class="s-ar" d="M236 105 L262 105"/><path class="s-ar" d="M484 105 L510 105"/><path class="s-ar" d="M732 105 L758 105"/>
+  <text class="s-s" x="14" y="220">The protocol is designed so that only the adapter changes when capacity moves; the ledger, signer and market layers do not.</text>
+</svg>
+    <figcaption>Figure 8. Capacity path. Only the first two boxes are in SDP's control.</figcaption>
+  </figure>
+</section>
+
+<section id="engineering">
+  <h2><span class="n">7</span>Engineering scope, design and direction</h2>
+  <p class="sub">What gets built, which decisions are already made and why, and the gates that decide when anything can ship.</p>
+
+  <h3>7.1 Work packages</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>ID</th><th>Package</th><th>Deliverable</th><th>Depends on</th><th>Main risk</th></tr></thead>
+    <tbody>
+      <tr><td>WP1</td><td><b>Zcash adapter and ZSA harness</b></td><td><code>ZcashAssetAdapter</code> crate; reproducible local ZSA testnet (QEDIT Docker images, <code>zcash_tx_tool</code>); issue, transfer, burn tests; fuzzing of builders</td><td>QEDIT ZSA branches; librustzcash</td><td>Branch drift; transaction-format churn</td></tr>
+      <tr><td>WP2</td><td><b>Ledger and outbox</b></td><td>PostgreSQL double-entry schema, idempotency keys, replay-safe workers, reconciliation jobs</td><td>None</td><td>Low; well-understood</td></tr>
+      <tr><td>WP3</td><td><b>Reserve-chain module</b></td><td>Base watcher with finality tiers, reorg handling, payout builder, <code>ReserveChain</code> trait for later chains</td><td>WP2</td><td>Reorg and RPC reliability</td></tr>
+      <tr><td>WP4</td><td><b>Issuer and staging inventory</b></td><td>Batch minting, inventory sizing and refill, note management, fee float</td><td>WP1, WP6</td><td>Note-management bugs; fee shortfalls</td></tr>
+      <tr><td>WP5</td><td><b>Redemption engine</b></td><td>Registration and claim API, burn watcher, expiry policy, denominations, release scheduling</td><td>WP1, WP2, WP3</td><td>Edge privacy (T6)</td></tr>
+      <tr><td>WP6</td><td><b>Threshold signing and ceremony</b></td><td>FROST or HSM-backed signer, policy engine (caps, rate limits, ledger-approved ids), key ceremony, disaster recovery</td><td>FROST crates; ZIP 227 key type</td><td>Key-scheme compatibility (Q3)</td></tr>
+      <tr><td>WP7</td><td><b>Gateway API and SDKs</b></td><td>REST and webhooks, Rust and TypeScript SDKs, integration guide for wallets and ramps</td><td>WP2</td><td>Low</td></tr>
+      <tr><td>WP8</td><td><b>Proof of reserves and watcher client</b></td><td>Signed supply-versus-reserve feed; open-source verifier anyone can run</td><td>WP1, WP3</td><td>Attestation design</td></tr>
+      <tr><td>WP9</td><td><b>Market layer v1</b></td><td>ZIP 228 swap builder and matcher, RFQ protocol, quote signing</td><td>WP1; ZIP 228 in a usable form</td><td>Single Action Group only today</td></tr>
+      <tr><td>WP10</td><td><b>Security and audit</b></td><td>Threat model upkeep, external audits of services and signer, scope request for the ZSA circuit path, bug bounty</td><td>All</td><td>Audit availability and cost</td></tr>
+      <tr><td>WP11</td><td><b>Wallet and light-client support</b></td><td>ZSA send/receive in at least one maintained wallet path (zingolib, Zodl, Zallet); Zaino scanning of ZSA notes; test vectors</td><td>Upstream teams</td><td>Outside SDP's control</td></tr>
+      <tr><td>WP12</td><td><b>Specifications and test vectors</b></td><td>Protocol spec, state machines for mint and redeem, vectors for the claim-secret scheme</td><td>None</td><td>Low</td></tr>
+    </tbody></table></div>
+
+  <h3>7.2 Design decisions</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>ID</th><th>Decision</th><th>Why, and what it costs</th></tr></thead>
+    <tbody>
+      <tr><td>D1</td><td><b>Fully reserve-backed 1:1 wrapper</b> of USDC, not algorithmic and not ZEC-collateralised</td><td>Simple to audit and explain; supply is publicly checkable. Costs: depends on Circle, who can freeze the reserve address, and Circle keeps the reserve yield, so SDP earns no interest on float.</td></tr>
+      <tr><td>D2</td><td><b>Reserve on Base</b> behind a <code>ReserveChain</code> trait</td><td>Low fees and native USDC. The trait lets other chains be added without touching the Zcash side.</td></tr>
+      <tr><td>D3</td><td><b>Mint to staging inventory, then shielded transfer</b></td><td>ZIP 227 issuance is transparent and names its recipient. Staging keeps user addresses out of it and allows batching. Costs: a protocol-held inventory that must be small and FROST-protected.</td></tr>
+      <tr><td>D4</td><td><b>Redemption by burn plus off-chain claim secret</b></td><td>The burn carries no destination. Registration binds payout to the burner without putting a destination on-chain. Costs: an off-chain registry that must be correct and available.</td></tr>
+      <tr><td>D5</td><td><b>Threshold keys, three separate domains</b></td><td>Limits any single compromise to one blast radius (Figure 7). FROST for Schnorr domains; multisig or MPC on the reserve chain.</td></tr>
+      <tr><td>D6</td><td><b>Never set the ZIP 227 finalize flag</b> on the live asset</td><td>Finalization is irreversible and stops further issuance. Key rotation is handled as a new asset version (new description hash) with a redeem-and-remint migration.</td></tr>
+      <tr><td>D7</td><td><b>ZEC fee float</b>: each first mint includes a small ZEC allowance</td><td>Fees are paid in ZEC and wallets will not have any. There is no PCZT for ZSAs, so third-party fee sponsorship in a shared transaction is not available yet.</td></tr>
+      <tr><td>D8</td><td><b>ZIP 228 swaps behind an interface</b>, deferred past first launch</td><td>The implementation supports one Action Group today. The interface lets multi-group arrive later without rewrites.</td></tr>
+      <tr><td>D9</td><td><b>Node stack: Zebra for consensus, Zaino for scanning, Zakura as cross-check</b></td><td><code>zcashd</code> reached end of life on 18 Jul 2026, so it is not an option. Running two independent consensus implementations catches a single-client fault.</td></tr>
+      <tr><td>D10</td><td><b>Launch with a hard supply cap</b>, raised in steps against attestations</td><td>Bounds the loss from any undiscovered bug while the ZSA path has had little real-world exposure.</td></tr>
+      <tr><td>D11</td><td><b>Open source and reproducible builds</b></td><td>A protocol people are asked to trust with a reserve has to be inspectable. Costs: no secrecy advantage.</td></tr>
+    </tbody></table></div>
+
+  <h3>7.3 Phases and gates</h3>
+  <figure class="fig">
+<svg viewBox="0 0 1000 330" role="img" aria-label="Roadmap with seven phases across the top and six gates below, showing that mainnet launch is blocked until gates A to F are met.">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+  </defs>
+  <text class="s-h" x="14" y="22">Phases (in SDP's control)</text>
+  <rect class="s-ok" x="14" y="34" width="124" height="74" rx="10"/><text class="s-t" x="24" y="58">P0 Spec and</text><text class="s-t" x="24" y="74">harness</text><text class="s-s" x="24" y="94">WP1, 2, 12</text>
+  <rect class="s-ok" x="146" y="34" width="124" height="74" rx="10"/><text class="s-t" x="156" y="58">P1 Public</text><text class="s-t" x="156" y="74">testnet</text><text class="s-s" x="156" y="94">WP3 to 8</text>
+  <rect class="s-acc" x="278" y="34" width="124" height="74" rx="10"/><text class="s-t" x="288" y="58">P2 Hardening</text><text class="s-s" x="288" y="76">audits, ceremony,</text><text class="s-s" x="288" y="92">dress rehearsals</text>
+  <rect class="s-warn" x="410" y="34" width="150" height="74" rx="10"/><text class="s-t" x="420" y="58">P3 Guarded</text><text class="s-t" x="420" y="74">mainnet</text><text class="s-s" x="420" y="94">capped supply</text>
+  <rect class="s-box" x="568" y="34" width="124" height="74" rx="10"/><text class="s-t" x="578" y="58">P4 Corridors</text><text class="s-s" x="578" y="76">ramps, integrators,</text><text class="s-s" x="578" y="92">cap raised</text>
+  <rect class="s-box" x="700" y="34" width="140" height="74" rx="10"/><text class="s-t" x="710" y="58">P5 Market v1</text><text class="s-s" x="710" y="76">Stages 1 and 2</text><text class="s-s" x="710" y="92">swaps, RFQ</text>
+  <rect class="s-box" x="848" y="34" width="138" height="74" rx="10"/><text class="s-t" x="858" y="58">P6 Pools, routes</text><text class="s-s" x="858" y="76">Stages 3 and 4;</text><text class="s-s" x="858" y="92">Stage 5 research</text>
+  <path class="s-ar" d="M138 71 L146 71"/><path class="s-ar" d="M270 71 L278 71"/><path class="s-ar" d="M402 71 L410 71"/><path class="s-ar" d="M560 71 L568 71"/><path class="s-ar" d="M692 71 L700 71"/><path class="s-ar" d="M840 71 L848 71"/>
+
+  <text class="s-h" x="14" y="152">Gates required before P3</text>
+  <path class="s-ark" d="M485 108 L485 168"/>
+  <rect class="s-warn" x="14" y="172" width="150" height="132" rx="10"/><text class="s-t" x="26" y="196">A · ZSA activation</text><text class="s-s" x="26" y="216">Scheduled in a network</text><text class="s-s" x="26" y="232">upgrade. External; no</text><text class="s-s" x="26" y="248">date set.</text>
+  <rect class="s-box" x="172" y="172" width="150" height="132" rx="10"/><text class="s-t" x="184" y="196">B · Audit</text><text class="s-s" x="184" y="216">Independent review of the</text><text class="s-s" x="184" y="232">ZSA circuit path on the</text><text class="s-s" x="184" y="248">Ironwood pool.</text>
+  <rect class="s-box" x="330" y="172" width="150" height="132" rx="10"/><text class="s-t" x="342" y="196">C · Wallet support</text><text class="s-s" x="342" y="216">One maintained wallet can</text><text class="s-s" x="342" y="232">send and receive zUSD.</text><text class="s-s" x="342" y="248">External.</text>
+  <rect class="s-box" x="488" y="172" width="150" height="132" rx="10"/><text class="s-t" x="500" y="196">D · Legal position</text><text class="s-s" x="500" y="216">Counsel's view on the</text><text class="s-s" x="500" y="232">operator role and the</text><text class="s-s" x="500" y="248">freeze question.</text>
+  <rect class="s-box" x="646" y="172" width="150" height="132" rx="10"/><text class="s-t" x="658" y="196">E · Reserve live</text><text class="s-s" x="658" y="216">Custody and attestation</text><text class="s-s" x="658" y="232">working; drift alarms</text><text class="s-s" x="658" y="248">tested.</text>
+  <rect class="s-box" x="804" y="172" width="182" height="132" rx="10"/><text class="s-t" x="816" y="196">F · Keys and recovery</text><text class="s-s" x="816" y="216">Ceremony done, recovery</text><text class="s-s" x="816" y="232">drill passed, signer</text><text class="s-s" x="816" y="248">policy reviewed.</text>
+</svg>
+    <figcaption>Figure 9. Phases and gates. Gate A decides the calendar; everything else can be ready in advance.</figcaption>
+  </figure>
+
+  <div class="callout warn"><b>The calendar depends on Gate A.</b> NU7 activated on 5 to 6 Nov 2026 without ZSAs. The plan reported from the March 2026 Arborist call was to merge ZSA code behind a feature flag and not enable it on mainnet until there is consensus. The transaction-format work moved to librustzcash (PR #355, merged 12 Nov 2026), earlier format ZIPs were withdrawn, and ZIP 248 is the live direction. A community idea for NU8 (10 Nov 2026) mentions a Tachyon pool and bigger blocks but does not name ZSAs. SDP therefore plans for activation to be possible but unscheduled, and keeps all other work gate-independent.</div>
+
+  <h3>7.4 Direction</h3>
+  <ul>
+    <li><b>Interior stays permissionless.</b> Anyone with a ZSA-capable wallet can hold and move zUSD with no registration. All rules apply at the edges.</li>
+    <li><b>Operators are replaceable.</b> The spec defines roles and invariants so a second independent operator set, with its own reserve and its own asset, can interoperate over the same market layer.</li>
+    <li><b>Capacity is borrowed, not owned.</b> The protocol treats block space as a shared, scarce resource and ships batching and netting before it ships features.</li>
+    <li><b>Upstream first.</b> Fixes and test vectors go to the Zcash libraries and ZIPs rather than staying in a private fork, which is also the cheapest way to avoid long-lived branch drift.</li>
+  </ul>
+
+  <h3>7.5 Resourcing</h3>
+  <p>The planning figure from work-package sizing is roughly <b>$0.9M to $1.05M</b> to reach a mainnet-ready build, excluding the wait for Gate A <span class="tag mod">assumption</span>. Funding routes that exist in the Zcash ecosystem today:</p>
+  <ul>
+    <li><b>Zcash Community Grants (ZCG).</b> Funded QEDIT's NU7 ZSA work at roughly $105K to $118K a month in earlier rounds. Coinholders and panels were reported to be voting in November 2026 on ZCG's share of the Dev Fund, so grant reliance is a risk to plan around.</li>
+    <li><b>Retroactive grants.</b> About $8.39M was paid in Q3 2026.</li>
+    <li><b>Donation-funded groups.</b> Shielded Labs and the Zakura and Tachyon teams are funded mainly by private ZEC donations.</li>
+    <li><b>Zcash Foundation</b> held about $36.7M liquid at the end of Q1 2026.</li>
+  </ul>
+</section>
+
+<section id="landscape">
+  <h2><span class="n">8</span>The Zcash engineering landscape</h2>
+  <p class="sub">Everything in the Zcash stack that helps SDP, that SDP depends on, or that could hurt it. Status is as of 30 Nov 2026 unless dated.</p>
+
+  <h3>8.1 Protocol and specs</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Item</th><th>State</th><th>For SDP</th></tr></thead>
+    <tbody>
+      <tr><td><b>ZIP 226 / 227</b><br><span class="note">ZSA transfer and burn; issuance</span></td><td>Specified. Issuance is transparent (unencrypted IssueNotes, BIP-340 Schnorr authorization, irreversible finalize flag). Burn is transparent and shows asset and amount. Burn value is u63; the Enable-ZSA flag was restored in Mar 2026 notes.</td><td><span class="tag obs">helps</span> public supply. <span class="tag risk">risk</span> burn leaks amounts; issuance names recipient.</td></tr>
+      <tr><td><b>ZIP 228</b><br><span class="note">Asset swaps via Action Groups</span></td><td>Specified; single Action Group in QEDIT's code.</td><td><span class="tag obs">helps</span> Stage 1 DeFi. <span class="tag risk">risk</span> multi-group missing.</td></tr>
+      <tr><td><b>ZSA activation</b></td><td>Not in NU7. Merge-behind-flag plan; no mainnet enablement until consensus. NU7 testnet coverage said ZSAs were delayed over compatibility issues.</td><td><span class="tag risk">risk</span> Gate A.</td></tr>
+      <tr><td><b>Transaction format</b></td><td>TX_ZSA via librustzcash PR #355 (merged 12 Nov 2026). ZIPs 230 and 246 withdrawn; ZIP 248 is the live direction.</td><td><span class="tag risk">risk</span> format churn; pin versions behind the adapter.</td></tr>
+      <tr><td><b>Per-asset supply tracking</b></td><td>QEDIT's implementation keeps global asset state in Zebra (RocksDB).</td><td><span class="tag obs">helps</span> acts as a per-asset turnstile on burn; verify in audit.</td></tr>
+      <tr><td><b>ZIP 218 and ZIP 317</b></td><td>Shared 330-unit shielded budget per block (Final); fees per logical action, Zebra conventional fee 1,000 zats.</td><td><span class="tag risk">risk</span> capacity ceiling. Open: do ZSA actions count? (Q1)</td></tr>
+      <tr><td><b>NU7</b> <span class="note">(activated 5 to 6 Nov 2026, block 3,543,405)</span></td><td>25 s blocks, NSM takes 60% of fees into a reserve for post-2031 rewards, Sprout retired, v4 transactions disabled.</td><td><span class="tag obs">helps</span> faster confirmation. Fee flow to miners falls to 40%.</td></tr>
+      <tr><td><b>Ironwood</b> <span class="note">(NU6.3, 28 Jul 2026, block 3,428,143)</span></td><td>New shielded pool with a turnstile and formal verification after the Orchard flaw; ZSA notes live here.</td><td><span class="tag obs">helps</span> stronger base. <span class="tag risk">risk</span> Least Authority's ZSA audit (Jan 2025) predates it.</td></tr>
+      <tr><td><b>Orchard soundness flaw</b><br><span class="note">found 29 May 2026; NU6.2 on 3 Jun</span></td><td>Could have allowed counterfeit ZEC since 2022; no known exploitation. Found by a researcher using an AI model; two-step emergency response.</td><td><span class="tag risk">lesson</span> circuit bugs are a real class. Drives D10 and T4.</td></tr>
+    </tbody></table></div>
+
+  <h3>8.2 Software stack</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Item</th><th>State</th><th>For SDP</th></tr></thead>
+    <tbody>
+      <tr><td><b>Zebra</b></td><td>Sole consensus node; <code>zcashd</code> end of life 18 Jul 2026. Zebra 6.0.0 added Ironwood; 7.x is the NU7 line.</td><td><span class="tag ext">depends</span> primary node.</td></tr>
+      <tr><td><b>Zakura</b> / <b>Zakura Common</b></td><td>New full node (mid-Jul 2026): full sync about 21 h to about 4 h. Common (late Aug) cut mobile proof time over 14×, about 3 s to about 200 ms on iPhone. Donation-funded.</td><td><span class="tag obs">helps</span> cross-check node and faster proving. <span class="tag risk">risk</span> young codebase.</td></tr>
+      <tr><td><b>Zaino</b></td><td>Indexer 0.6.0 (13 Jul 2026) with full Ironwood support. A one-year maintenance grant was deferred in Jun 2026 until it is production-ready.</td><td><span class="tag ext">depends</span> scanning. <span class="tag risk">risk</span> maintenance.</td></tr>
+      <tr><td><b>Zallet</b> and <b>Z3G</b></td><td>Wallet is alpha and embeds Zaino libraries. Z3G is an RPC compatibility gateway; a unified OpenRPC spec is in progress.</td><td><span class="tag obs">helps</span> service wallet path. <span class="tag risk">risk</span> alpha.</td></tr>
+      <tr><td><b>librustzcash, orchard</b></td><td>Core Rust libraries. ZSA support sits on QEDIT branches and a feature-flagged merge.</td><td><span class="tag ext">depends</span> adapter target. <span class="tag risk">risk</span> drift.</td></tr>
+      <tr><td><b>QEDIT tooling</b></td><td><code>zcash_tx_tool</code>, Docker images, a single-node ZSA testnet with issue, transfer, burn and finalize.</td><td><span class="tag obs">helps</span> harness for WP1.</td></tr>
+      <tr><td><b>zingolib, ZeWIF</b></td><td>Wallet library and wallet-interchange format from the ecosystem.</td><td><span class="tag obs">helps</span> WP11 paths.</td></tr>
+      <tr><td><b>FROST</b></td><td>RFC 9591 authored by Zcash Foundation staff; ZIP 312 covers rerandomized FROST for spend authorization; ZF reference crates.</td><td><span class="tag obs">helps</span> D5. Verify the secp256k1 BIP-340 variant for ZIP 227 (Q3).</td></tr>
+      <tr><td><b>Wallets and hardware</b></td><td>Zodl (split from ECC in Jan 2026, raised $25M in Mar 2026, shielded by default via Unified Addresses). Ledger shielded support arrived Sep 2026; Keystone path exists. No PCZT for ZSAs.</td><td><span class="tag obs">helps</span> distribution. <span class="tag risk">risk</span> ZSA support unannounced; hardware signing for ZSAs is a gap.</td></tr>
+    </tbody></table></div>
+
+  <h3>8.3 Scaling and finality work</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Item</th><th>State</th><th>For SDP</th></tr></thead>
+    <tbody>
+      <tr><td><b>Project Tachyon</b></td><td>Recursive proof-carrying data led by Sean Bowe; the Udon crate was upstreamed into Zakura Common on 28 Sep 2026 and is not active on mainnet. Design target about 50K TPS, staged.</td><td><span class="tag obs">helps</span> the Stretch scenario. Not planned on.</td></tr>
+      <tr><td><b>Private information retrieval (PIR)</b></td><td>Used in a coinholder vote; Zodl reviewing a PIR ZIP; Zakura proposal for quantum-resistant payments targets January.</td><td><span class="tag obs">helps</span> wallet sync that does not reveal what a wallet looks for.</td></tr>
+      <tr><td><b>Crosslink</b></td><td>Hybrid PoW/PoS finality gadget from Shielded Labs on an incentivized Feature Net; not on mainnet. Ecosystem split: ZODL's CEO opposed it on 25 Oct 2026.</td><td><span class="tag obs">helps</span> faster deposits and bridges if it ships. Not assumed.</td></tr>
+      <tr><td><b>NU8 ideas</b></td><td>Community proposal (10 Nov 2026): Tachyon pool by end of Jan 2027, 8 MB blocks.</td><td>Watch only.</td></tr>
+    </tbody></table></div>
+
+  <h3>8.4 Liquidity and DeFi venues</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Item</th><th>State</th><th>For SDP</th></tr></thead>
+    <tbody>
+      <tr><td><b>NEAR Intents</b></td><td>About $29.3B cumulative volume (Sep 2026); ZEC swaps were close to 40% of volume in early Sep; privacy trades about 9.4% of monthly volume (about $91.9M). Zodl, Brave and Cake Wallet integrate it. Reporting says destination-side bids stay shielded while source-chain transfers and refund or receiving addresses can be public.</td><td><span class="tag ext">optional</span> adapter. <span class="tag risk">risk</span> do not route private flows through it until each leg is verified (Q6).</td></tr>
+      <tr><td><b>Maya Protocol</b></td><td>Inbound swap addresses are transparent.</td><td><span class="tag risk">risk</span> not private on entry.</td></tr>
+      <tr><td><b>ZPrivDEX</b></td><td>Forum proposal for a shielded AMM with FROST pool custody and an invariant-proof circuit; v1 limits stated.</td><td><span class="tag obs">helps</span> Stage 3 design reference.</td></tr>
+      <tr><td><b>Ztarknet, Zoro</b></td><td>Starknet L2 settling to Zcash through a STARK-verify TZE, in development; Zoro is a Zcash light client by StarkWare. Open debate about redundancy.</td><td><span class="tag obs">helps</span> Stage 5 path. <span class="tag risk">risk</span> TZE activation.</td></tr>
+    </tbody></table></div>
+
+  <h3>8.5 Comparable systems</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>System</th><th>What it is</th><th>Difference from SDP</th></tr></thead>
+    <tbody>
+      <tr><td><b>USDCx on Aleo</b></td><td>Mainnet 27 Jan 2026; minted through Circle xReserve, backed 1:1 by USDC held in xReserve contracts on Ethereum.</td><td>Issuer-programme model with Circle attestations. SDP is an independent reserve on a different privacy base.</td></tr>
+      <tr><td><b>USDCx on Canton</b></td><td>Same xReserve framework; remote chains include Canton, Cardano, Movement and Stacks.</td><td>Institution-focused network; privacy by permissioned visibility.</td></tr>
+      <tr><td><b>Confidential USDT (Zama)</b></td><td>Fully homomorphic encryption wrapper for USDT.</td><td>Different cryptography and base chain.</td></tr>
+      <tr><td><b>STRK20 and strkBTC (Starknet)</b></td><td>Private wrapped assets on a general L2.</td><td>Programmable, but a younger anonymity set.</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="security">
+  <h2><span class="n">9</span>Security and threat model</h2>
+  <p class="sub">Ten threats, ranked by how bad they are if they land. Public events: issuance, burn, reserve deposits and payouts. Everything else is shielded.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>ID</th><th>Threat</th><th>Impact</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td>T1</td><td><b>Issuer key compromise</b></td><td>Unbacked zUSD minted; visible on-chain immediately</td><td>t-of-n shares with separate holders; per-epoch mint cap enforced in the signer; watchers alarm on supply above reserve; pause procedure</td></tr>
+      <tr><td>T2</td><td><b>Reserve shortfall, theft or USDC freeze</b></td><td>Supply unbacked; redemptions fail</td><td>Multisig or MPC custody, outflow caps and delays, independent balance attestation, split reserve addresses, a clear redemption-queue rule; freeze risk cannot be removed while the reserve is USDC</td></tr>
+      <tr><td>T3</td><td><b>Reserve-chain reorg or finality failure</b></td><td>Mint against a deposit that vanishes</td><td>Finality tiers by amount band; caps on the fast tier; delayed large mints</td></tr>
+      <tr><td>T4</td><td><b>Consensus or circuit bug (Orchard class)</b></td><td>Counterfeit zUSD notes</td><td>Per-asset supply tracking on burn; external audit of the ZSA path; hard supply cap (D10); incident runbook with a mint and payout pause; watchers compare burns to issuance</td></tr>
+      <tr><td>T5</td><td><b>Claim-secret leak</b></td><td>Redemption payout stolen</td><td>Secret generated client-side and never logged; one-time use; bound to burn txid and registered destination; short expiry; rate limits</td></tr>
+      <tr><td>T6</td><td><b>Burn-to-payout correlation</b></td><td>Edge deanonymization; the weakest privacy link</td><td>Fixed denominations; randomised release delay; batched payouts; optional intermediate hop; user-facing guidance on amount splitting</td></tr>
+      <tr><td>T7</td><td><b>Block-budget spam</b></td><td>Fees spike; mints and payouts stall</td><td>ZIP 317 fee handling with headroom in the fee float; priority batching; degrade to larger, less frequent batches</td></tr>
+      <tr><td>T8</td><td><b>Upstream churn</b></td><td>Adapter breaks; build falls behind</td><td>Pinned versions; CI against upstream head; test vectors upstreamed; adapter boundary (D-rules in §6.1)</td></tr>
+      <tr><td>T9</td><td><b>Metadata leakage</b></td><td>IP, timing or address linkage at the gateway or in routed swaps</td><td>No logging of shielded receivers; Tor or oblivious transport for clients; PIR when available; intent routing off by default</td></tr>
+      <tr><td>T10</td><td><b>Insider abuse or collusion</b></td><td>Combined misuse across domains</td><td>No person holds shares in two domains; dual control; append-only audit log; key rotation drills</td></tr>
+    </tbody></table></div>
+  <p class="note">Residual risks that remain after mitigation: dependence on one USDC issuer's freeze power, dependence on upstream Zcash teams for ZSA activation and wallet support, and the privacy cost of public edge events at low volumes, when few users share the same denomination.</p>
+</section>
+
+<section id="regulatory">
+  <h2><span class="n">10</span>Regulatory notes</h2>
+  <p class="sub">Not legal advice. These are the rules most likely to shape who can operate the reserve role and who can integrate. Counsel should review before any launch.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Region</th><th>What applies</th><th>Effect on SDP</th></tr></thead>
+    <tbody>
+      <tr><td><b>United States</b></td><td>GENIUS Act and OCC final rule (21 Oct 2026) take effect 18 Jan 2027. From then, knowingly issuing a payment stablecoin in the US without being a permitted issuer is a crime; limits begin on foreign-issued stablecoins whose issuers cannot comply with lawful orders; a broader bar on unlicensed stablecoins starts 18 Jul 2028.</td><td>A lawful-order freeze capability is hard to provide for shielded notes. Freezing at the redemption step may or may not satisfy a regulator (Q7). US distribution is a counsel question, not an assumption.</td></tr>
+      <tr><td><b>European Union</b></td><td>AMLR (Regulation 2024/1624) applies from 10 Jul 2027. Article 79 bars crypto-asset service providers from keeping anonymous accounts or accounts that allow anonymisation, including through anonymity-enhancing coins. It regulates providers, not individual holders.</td><td>EU-regulated exchanges and custodians are unlikely to list ZEC or zUSD. Self-custody and non-EU venues are unaffected by this rule.</td></tr>
+      <tr><td><b>UAE (DIFC)</b></td><td>DFSA banned privacy coins on DIFC venues in Jan 2026.</td><td>Same pattern as the EU: venue-level restriction.</td></tr>
+      <tr><td><b>Nigeria</b></td><td>Investments and Securities Act 2025 and CBN rules bring digital-asset operators under licensing.</td><td>Ramp partners must be licensed; the protocol itself is not a ramp.</td></tr>
+      <tr><td><b>Peru</b></td><td>AML-only regime for virtual-asset service providers.</td><td>Lighter touch; partners still need registration and screening.</td></tr>
+      <tr><td><b>Brazil</b></td><td>Central bank rules for virtual-asset providers in force since Feb 2026.</td><td>Brazilian ramps need authorisation; foreign-exchange treatment applies.</td></tr>
+      <tr><td><b>Enforcement context</b></td><td>The SEC closed its investigation of the Zcash Foundation in late 2025.</td><td>Reduces one overhang; does not decide stablecoin treatment.</td></tr>
+    </tbody></table></div>
+  <p><b>Design stance.</b> The protocol is neutral about who holds zUSD inside the pool. Everything that can be regulated sits at the edges, where SDP puts <b>policy hooks</b>: sanctions screening at deposit and redemption, per-band limits, and an operator-level freeze at the redemption step. The operator set, not the protocol, answers to a regulator, and each operator can choose its jurisdictions.</p>
+</section>
+
+<section id="open">
+  <h2><span class="n">11</span>Open questions and gaps</h2>
+  <p class="sub">Things the documentation cannot settle from public sources. Each has an owner type and a way to close it.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Question</th><th>Why it matters</th><th>How to close</th></tr></thead>
+    <tbody>
+      <tr><td>Q1</td><td>Do ZSA actions count against the ZIP 218 shielded budget?</td><td>Sets true capacity for every scenario</td><td>Read the ZIP 218 text against the ZSA bundle rules; ask the ZIP editors</td></tr>
+      <tr><td>Q2</td><td>Which network upgrade will activate ZSAs, and when?</td><td>Gate A</td><td>Track the NU8 scoping threads and Arborist calls; offer test vectors and review</td></tr>
+      <tr><td>Q3</td><td>Can a FROST threshold scheme sign ZIP 227 issuance (BIP-340 on secp256k1) with the Foundation's crates?</td><td>D5 and T1</td><td>Prototype in WP6; ask the Zcash Foundation FROST maintainers</td></tr>
+      <tr><td>Q4</td><td>Will a PCZT-style format for ZSAs exist, and when?</td><td>Fee sponsorship and hardware signing</td><td>Raise on the ZIPs repository; track ZIP 248 work</td></tr>
+      <tr><td>Q5</td><td>Will Zodl, zingolib or Zallet ship ZSA receive and send, and which first?</td><td>Gate C</td><td>Direct conversations; ship reference integration code</td></tr>
+      <tr><td>Q6</td><td>Are the shielded legs of NEAR Intents swaps actually private end to end?</td><td>Whether Stage 4 can be offered for private flows</td><td>Test with canary flows and chain analysis; publish results</td></tr>
+      <tr><td>Q7</td><td>Is a freeze at the redemption step enough for US and EU counsel?</td><td>Who can operate and where</td><td>Written opinions per jurisdiction (Gate D)</td></tr>
+      <tr><td>Q8</td><td>How much does burn-to-payout correlation leak at real volumes?</td><td>T6 and the core privacy claim</td><td>Simulation with synthetic traffic; denomination tuning on testnet</td></tr>
+      <tr><td>Q9</td><td>Does the Least Authority ZSA audit cover the code that activates, and who will audit the Ironwood-era path?</td><td>Gate B</td><td>Request scope from QEDIT and the Zcash Foundation; budget for an independent review</td></tr>
+      <tr><td>Q10</td><td>Does Zaino scan ZSA notes today, and at what cost per wallet?</td><td>Light-client users and WP11</td><td>Test on the ZSA testnet; contribute fixes upstream</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="sources">
+  <h2><span class="n">12</span>Sources</h2>
+  <p class="sub">Primary specifications and code first, then dated reporting. Figures in this document marked observed trace to these. Reporting from news outlets is secondary; check the primary source before relying on a number.</p>
+
+  <h4>Specifications and code</h4>
+  <ul>
+    <li><a href="https://zips.z.cash/zip-0226">ZIP 226: Transfer and Burn of Zcash Shielded Assets</a></li>
+    <li><a href="https://zips.z.cash/zip-0227">ZIP 227: Issuance of Zcash Shielded Assets</a></li>
+    <li><a href="https://zips.z.cash/zip-0228">ZIP 228: Asset Swaps for Zcash Shielded Assets</a></li>
+    <li><a href="https://zips.z.cash/zip-0218">ZIP 218: NU7 block spacing and shielded-action budget</a></li>
+    <li><a href="https://zips.z.cash/zip-0317">ZIP 317: Proportional Transfer Fee Mechanism</a></li>
+    <li><a href="https://zips.z.cash/zip-0312">ZIP 312: FROST for Spend Authorization Multisignatures</a></li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9591">RFC 9591: The Flexible Round-Optimized Schnorr Threshold (FROST) Protocol</a></li>
+    <li><a href="https://github.com/zcash/librustzcash">librustzcash</a> · <a href="https://github.com/zcash/orchard">orchard</a> · <a href="https://github.com/ZcashFoundation/zebra">Zebra</a> · <a href="https://github.com/zingolabs/zaino">Zaino</a> · <a href="https://github.com/zcash/zallet">Zallet</a> · <a href="https://github.com/ZcashFoundation/frost">ZF FROST</a> · <a href="https://github.com/QED-it/zcash_tx_tool">QEDIT zcash_tx_tool</a></li>
+    <li><a href="https://forum.zcashcommunity.com/t/zsas-in-nu7/49939">Zcash community forum: ZSAs in NU7</a></li>
+  </ul>
+
+  <h4>Network upgrades and incidents</h4>
+  <ul>
+    <li><a href="https://theblock.co/news/defi/2026-11-06-zcashs-nu7-goes-live-435807">The Block: NU7 goes live (6 Nov 2026)</a> · <a href="https://decrypt.co/382692/zcashs-nu7-upgrade-goes-live-recycling-60-of-fees-to-fund-future-block-rewards">Decrypt: NU7 and the NSM</a> · <a href="https://forklog.com/en/news/zcash-activates-nu7-update-to-accelerate-transactions">Forklog: NU7 throughput and wallet sync figures</a></li>
+    <li><a href="https://cointelegraph.com/news/zcash-orchard-vulnerability-emergency-upgrade">Cointelegraph: Orchard bug and NU6.2 (3 Jun 2026)</a> · <a href="https://crypto.news/zcash-foundation-fixes-orchard-bug-with-zebra-emergency-upgrade/">crypto.news: Zebra 4.5.3 and 5.0.0</a> · <a href="https://thedefiant.io/shielded-labs-proposes-new-zcash-upgrade-to-prove-zec-supply-after-orchard-bug">The Defiant: supply-proof proposal</a></li>
+  </ul>
+
+  <h4>Usage and market data</h4>
+  <ul>
+    <li><a href="https://blockworks.com/api/investor-report/zcash-token-holder-report-q3-2026/pdf">Blockworks: Zcash Token Holder Report, Q3 2026</a> · <a href="https://blockworks.com/api/investor-report/zcash-token-holder-report-q2-2026/pdf">Q2 2026</a> · <a href="https://blockworks.com/api/investor-report/zcash-token-holder-report-q1-2026/pdf">Q1 2026</a></li>
+    <li><a href="https://www.coindesk.com/research/encryption-supremacy-zcash-and-privacy-in-the-age-of-scale">CoinDesk Research: Zcash and privacy at scale</a> (shielded share peak, Feb 2026)</li>
+    <li><a href="https://stablecoininsider.org/stablecoin-supply-snapshot-2026-11-16/">Stablecoin Insider, from DefiLlama: supply snapshot, 16 Nov 2026</a></li>
+    <li><a href="https://cointelegraph.com/news/zodl-raises-25m-push-zcash-following-ecc-split">Cointelegraph: Zodl raises $25M; $600M in ZEC swaps since Oct 2025 (Mar 2026)</a></li>
+    <li><a href="https://cointelegraph.com/markets/near-price-surge-intents-zcash-privacy">Cointelegraph: NEAR Intents at $29.3B cumulative (Sep 2026)</a> · <a href="https://en.coinotag.com/near-intents-swap-volume-tops-130m-in-24-hours">Coinotag: privacy trades share (Oct 2026)</a> · <a href="https://crypto.news/zcash-developer-proposes-quantum-privacy-fix-for-near-intents-swaps/">crypto.news: address exposure in intent swaps</a> · <a href="https://crypto.news/aurora-intents-routed-19m-into-zcash-nft-auction/">crypto.news: source-chain legs stay public</a></li>
+  </ul>
+
+  <h4>Scaling and finality</h4>
+  <ul>
+    <li><a href="https://cryptobriefing.com/zcash-tachyon-udon-zakura-common-integration/">Crypto Briefing: Udon merged into Zakura Common (Sep 2026)</a> · <a href="https://cryptobriefing.com/zcash-private-transactions-200-milliseconds/">Zakura Common proof-time cut</a> · <a href="https://www.bankless.com/read/5-upgrades-that-can-turn-zcash-into-private-cash-at-scale">Bankless: the Zcash roadmap</a></li>
+    <li><a href="https://forum.zcashcommunity.com/t/shielded-labs-crosslink-deployment-updates/49706">Shielded Labs: Crosslink deployment updates</a> · <a href="https://shieldedlabs.github.io/zebra-crosslink/print.html">zebra-crosslink book</a></li>
+  </ul>
+
+  <h4>Comparable systems and regulation</h4>
+  <ul>
+    <li><a href="https://aleo.org/usdcx">Aleo: USDCx</a> · <a href="https://www.circle.com/blog/usdcx-on-aleo-testnet-via-circle-xreserve">Circle: USDCx on Aleo via xReserve</a> · <a href="https://developers.circle.com/release-notes/xreserve-2026.md">Circle xReserve 2026 release notes</a></li>
+    <li><a href="https://www.orrick.com/en/Insights/2026/10/OCC-Finalizes-GENIUS-Act-Rule-Existing-Stablecoin-Issuers-Need-Two-Filings-Before-January-18">Orrick: OCC final rule under the GENIUS Act</a> · <a href="https://theblock.co/news/regulation/2026-10-21-occ-final-rule-implementing-trump-signed-genius-act-421470">The Block: OCC final rule</a></li>
+    <li><a href="https://didit.me/ja/blog/amlr-crypto-casp-requirements-ja/">Didit: AMLR requirements for CASPs, citing Article 79</a> (secondary summary of Regulation (EU) 2024/1624; read the regulation itself)</li>
+  </ul>
+  <p class="note">Items in this document that come from forum threads, meeting notes and repository activity (ZSA tooling, ZIP 248, PR #355, Zaino and Zallet status, the Zodl and ZCG items, ZPrivDEX, Ztarknet, the community NU8 idea) were read from their primary threads and repositories during research. They change quickly: re-check them before you rely on them.</p>
+</section>
+
+<footer>
+  <p><b>Shielded Dollar Protocol</b> · specification draft v0.1 · 30 Nov 2026 · MIT licensed. This is documentation of a proposed protocol, not an offer of any financial product, and not legal, tax or investment advice. Projections are scenario outputs from stated assumptions. Nothing here has been deployed.</p>
+</footer>
+</main>
+</div>
+<script>
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var map={};links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  var secs=[].slice.call(document.querySelectorAll('main section[id]'));
+  if(!('IntersectionObserver' in window)) return;
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('on');});
+        var a=map[e.target.id]; if(a){a.classList.add('on');
+          if(window.innerWidth<=1020){a.scrollIntoView({block:'nearest',inline:'center'});}}
+      }
+    });
+  },{rootMargin:'-15% 0px -75% 0px'});
+  secs.forEach(function(s){io.observe(s);});
+})();
+</script>
+</body>
+</html>
