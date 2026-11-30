@@ -18,7 +18,7 @@ The whole documentation is one static page: [`docs/index.html`](docs/index.html)
 8. The Zcash engineering landscape: what helps, what is depended on, what is a risk
 9. Threat model
 10. Regulatory notes (not legal advice)
-11. Open questions
+11. Contribute to the research
 12. Sources
 
 ## View it locally

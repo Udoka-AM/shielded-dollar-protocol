@@ -4,97 +4,124 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shielded Dollar Protocol — Shielded-native dollars and DeFi for Zcash</title>
-<meta name="description" content="Protocol documentation: a reserve-backed shielded stablecoin on Zcash Shielded Assets (ZSAs) and the shielded-native DeFi built on it. Architecture, numbers, engineering scope, risks.">
+<meta name="description" content="Protocol documentation by Udoka A.M.: a reserve-backed shielded dollar on Zcash Shielded Assets (ZSAs) and the shielded-native DeFi built on it. Architecture, numbers, engineering scope, risks.">
+<meta name="author" content="Udoka A.M.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<script>document.documentElement.className+=" js"</script>
 <style>
 :root{
-  --yellow:#ffc600;--yellow-soft:#fff1b3;--ink:#000;--ink-2:#1d1d1d;--muted:#555;--line:#000;--bg:#fff;--card:#fff;
-  --navy:#223249;--navy-2:#2d4260;--pink:#e5527f;
-  --accent:#000;--accent-soft:#fff1b3;
-  --ok:#14702f;--ok-soft:#d8f3d2;--warn:#c0143c;--warn-soft:#ffd9de;--info:#1b4fa3;--info-soft:#d9e7ff;--code:#f1f1f1;
+  --yellow:#d6a01c;--yellow-soft:#f0dea0;--yellow-deep:#b5820d;--bg:#f3edda;
+  --navy:#223249;
+  --ok:#14702f;--ok-soft:#d3ecc9;--warn:#c0143c;--warn-soft:#f8d4d9;--info:#1b4fa3;--info-soft:#d6e3f7;--code:#f1ede0;
   --display:"Archivo Black","Arial Black","Helvetica Neue",Arial,sans-serif;
   --sans:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --speck:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='240'><filter id='n' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 14 -8.6'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  --grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 .25  0 0 0 0 .18  0 0 0 0 .05  0 0 0 .55 -.12'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>");
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:16px}
-body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font:15px/1.95 var(--mono);-webkit-font-smoothing:antialiased}
-a{color:var(--ink);text-decoration:none;border-bottom:3px solid var(--yellow);padding-bottom:0}
+body{margin:0;overflow-x:clip;color:#000;font:15px/1.95 var(--mono);-webkit-font-smoothing:antialiased;
+  background-color:var(--bg);
+  background-image:var(--grain),radial-gradient(rgba(0,0,0,.2) 1.3px,transparent 1.6px),linear-gradient(135deg,transparent 0 49.2%,rgba(0,0,0,.035) 49.2% 50.8%,transparent 50.8%);
+  background-size:220px 220px,26px 26px,52px 52px}
+a{color:#000;text-decoration:none;border-bottom:3px solid var(--yellow)}
 a:hover{background:var(--yellow)}
 code,pre{font-family:var(--mono)}
-code{background:var(--code);border:1px solid #e3e3e3;padding:.05em .4em;border-radius:3px;font-size:.88em}
-.layout{max-width:1020px;margin:0 auto;padding:18px 20px 0}
+code{background:var(--code);border:1px solid #d9d2bd;padding:.05em .4em;border-radius:3px;font-size:.88em}
+.layout{max-width:none;margin:0;padding:18px clamp(16px,3vw,56px) 0}
 main{padding:0 0 90px;min-width:0}
+section>p,section>ul,section>ol,section>.sub,section>h4{max-width:1120px}
 
-/* ---------- top nav ---------- */
-nav.toc{display:grid;grid-template-columns:150px repeat(6,minmax(0,1fr));gap:4px;border:4px solid #000;background:#000;box-shadow:12px 12px 0 var(--yellow);margin:8px 12px 56px 0}
+/* ---------- progress + top nav ---------- */
+#prog{position:fixed;left:0;top:0;height:7px;width:0;background:var(--yellow);border-bottom:2px solid #000;border-right:2px solid #000;z-index:50}
+nav.toc{display:grid;grid-template-columns:150px repeat(6,minmax(0,1fr));gap:4px;border:4px solid #000;background:#000;box-shadow:12px 12px 0 var(--yellow);margin:12px 12px 0 0}
 nav.toc .logo{grid-row:1 / span 2;display:flex;justify-content:center;align-items:center;background:#fff;border:0;padding:10px}
 nav.toc .logo:hover{background:#fff}
-nav.toc .logo svg{width:92px;height:auto}
-nav.toc a.item{display:block;padding:10px 12px 12px;border:0;line-height:1.1;background:#fff}
-nav.toc a.item b{display:block;font:400 19px/1.05 var(--display);letter-spacing:-.03em}
+nav.toc .logo svg{width:92px;height:auto;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+nav.toc .logo:hover svg{transform:rotate(-8deg) scale(1.08)}
+nav.toc a.item{display:block;padding:10px 12px 12px;border:0;line-height:1.1;background:#fff;position:relative;overflow:hidden;transition:background .2s}
+nav.toc a.item b{display:block;font:400 19px/1.05 var(--display);letter-spacing:-.03em;transition:transform .25s}
 nav.toc a.item span{display:block;font:500 12.5px/1.3 var(--sans);margin-top:6px;color:#222}
+nav.toc a.item:hover b{transform:translateX(5px)}
 nav.toc a.item:hover,nav.toc a.item.on{background:var(--yellow)}
 
 /* ---------- hero ---------- */
-.hero{margin-bottom:12px}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(20px,4vw,70px);align-items:center;margin:64px 0 12px}
+.hero-copy{min-width:0}
 .speck{position:relative;display:inline-block;z-index:0}
-.speck:before{content:"";position:absolute;left:-.45em;top:-.28em;width:.9em;height:.9em;background:var(--yellow);z-index:-1}
-.speck:after{content:"";position:absolute;inset:-18px -14px -10px -12px;background:var(--speck);background-size:360px 240px;opacity:.35;pointer-events:none}
-.hero h1{font:400 clamp(40px,7vw,76px)/1.04 var(--display);letter-spacing:-.04em;margin:8px 0 22px}
-.meta{font:italic 400 14px/1.4 var(--mono);margin:0 0 26px}
-.meta i{font-style:normal;color:var(--yellow);padding:0 .55em;font-weight:700}
-.lede{font-size:17px;line-height:1.9;max-width:780px}
-.banner{border:4px solid #000;background:#fff;box-shadow:8px 8px 0 var(--yellow);padding:14px 20px;font-size:13.5px;line-height:1.85;margin:26px 8px 8px 0}
+.speck:before{content:"";position:absolute;left:-.45em;top:-.28em;width:.9em;height:.9em;background:var(--yellow);z-index:-1;animation:pop .9s cubic-bezier(.3,1.7,.5,1) both .2s}
+.speck:after{content:"";position:absolute;inset:-18px -14px -10px -12px;background:var(--speck);background-size:360px 240px;opacity:.32;pointer-events:none}
+.hero h1{font:400 clamp(42px,6.2vw,112px)/1.02 var(--display);letter-spacing:-.04em;margin:8px 0 22px}
+.meta{font:italic 400 14px/1.4 var(--mono);margin:0 0 20px}
+.meta i{font-style:normal;color:var(--yellow-deep);padding:0 .55em;font-weight:700}
+.by{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 26px;font:600 13px/1.2 var(--mono)}
+.by .who{font:400 20px/1 var(--display);letter-spacing:-.02em;background:#000;color:#fff;padding:9px 14px 8px;box-shadow:5px 5px 0 var(--yellow)}
+.by .who small{font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--yellow);margin-right:10px}
+.by a{display:inline-flex;align-items:center;gap:8px;border:3px solid #000;background:#fff;padding:8px 12px;box-shadow:4px 4px 0 #000;transition:transform .15s,box-shadow .15s,background .15s}
+.by a:hover{background:var(--yellow);transform:translate(-2px,-2px);box-shadow:6px 6px 0 #000}
+.by a svg{width:16px;height:16px;fill:currentColor}
+.lede{font-size:clamp(16px,1.35vw,20px);line-height:1.85;max-width:760px}
+.banner{border:4px solid #000;background:#fff;box-shadow:8px 8px 0 var(--yellow);padding:14px 20px;font-size:13.5px;line-height:1.85;margin:34px 8px 8px 0}
 .banner b{background:var(--yellow-soft)}
+.hero-art{position:relative;border:4px solid #000;background:#fff;box-shadow:12px 12px 0 var(--yellow);aspect-ratio:1/1;max-height:620px;width:100%;overflow:hidden;
+  background-image:radial-gradient(rgba(0,0,0,.18) 1.2px,transparent 1.5px);background-size:20px 20px}
+.hero-art svg{position:absolute;inset:0;width:100%;height:100%}
+.hero-art .tape{position:absolute;left:-40px;top:22px;background:#000;color:var(--yellow);font:700 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;padding:7px 60px;transform:rotate(-8deg);z-index:3}
+
+/* ---------- ticker ---------- */
+.ticker{margin:46px calc(50% - 50vw) 0;background:#000;color:var(--yellow);overflow:hidden;border-top:4px solid #000;border-bottom:4px solid #000;padding:12px 0;white-space:nowrap}
+.ticker .track{display:inline-flex;animation:marq 48s linear infinite;will-change:transform}
+.ticker span{font:700 13px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;padding:0 26px}
+.ticker span:after{content:"✕";margin-left:52px;color:#fff;opacity:.55}
+.ticker:hover .track{animation-play-state:paused}
 
 /* ---------- sections ---------- */
-section{margin-top:84px}
-h2{font:400 clamp(28px,4.4vw,44px)/1.1 var(--display);letter-spacing:-.035em;margin:0 0 10px;position:relative;display:block}
-h2 .n{display:inline-block;background:var(--yellow);border:4px solid #000;padding:0 .35em;margin-right:.35em;font-size:.62em;line-height:1.35;vertical-align:.18em;letter-spacing:0}
-h3{font:400 24px/1.15 var(--display);letter-spacing:-.03em;margin:44px 0 10px}
-h3:before{content:"";display:inline-block;width:16px;height:16px;background:var(--yellow);margin-right:10px;vertical-align:-1px}
+section{margin-top:96px}
+h2{font:400 clamp(30px,4.6vw,64px)/1.06 var(--display);letter-spacing:-.04em;margin:0 0 12px;position:relative;display:block}
+h2 .n{display:inline-block;background:var(--yellow);border:4px solid #000;padding:0 .35em;margin-right:.35em;font-size:.6em;line-height:1.35;vertical-align:.2em;letter-spacing:0;box-shadow:5px 5px 0 #000}
+h3{font:400 clamp(22px,2.4vw,32px)/1.15 var(--display);letter-spacing:-.03em;margin:48px 0 10px}
+h3:before{content:"";display:inline-block;width:16px;height:16px;background:var(--yellow);border:3px solid #000;margin-right:10px;vertical-align:-1px;transition:transform .4s}
+h3:hover:before{transform:rotate(90deg)}
 h4{font:700 13px/1.4 var(--mono);margin:26px 0 6px;text-transform:uppercase;letter-spacing:.08em;border-bottom:3px solid var(--yellow);display:inline-block}
 p{margin:12px 0}
 ul,ol{padding-left:22px}li{margin:6px 0}
 li::marker{color:#000;font-weight:700}
-.sub{font:500 15px/1.7 var(--sans);color:#333;margin:0 0 22px;max-width:760px}
-.grid{display:grid;gap:22px}
+.sub{font:500 15px/1.7 var(--sans);color:#2b2b2b;margin:0 0 22px}
+.grid{display:grid;gap:24px}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.card,.stat{background:#fff;border:3px solid #000;box-shadow:6px 6px 0 var(--yellow);padding:14px 18px;font-size:13.5px;line-height:1.8}
+.card,.stat{background:#fff;border:3px solid #000;box-shadow:6px 6px 0 var(--yellow);padding:14px 18px;font-size:13.5px;line-height:1.8;transition:transform .25s,box-shadow .25s,opacity .8s}
+.card:hover,.stat:hover{transform:translate(-3px,-3px);box-shadow:10px 10px 0 var(--yellow)}
 .card h3,.card h4{margin-top:0}
 .card h4{border:0;display:block;font:400 17px/1.2 var(--display);text-transform:none;letter-spacing:-.02em;margin:0 0 6px}
 .card p:last-child{margin-bottom:0}
-.stat .v{font:400 32px/1.1 var(--display);letter-spacing:-.03em}
+.stat .v{font:400 clamp(34px,3.6vw,56px)/1.05 var(--display);letter-spacing:-.04em}
 .stat .l{font:500 12.5px/1.5 var(--sans);color:#222;margin-top:6px}
 .tag{display:inline-block;font:700 10.5px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:0 7px;border:2px solid #000;vertical-align:1px;white-space:nowrap}
-.tag.obs{background:var(--ok-soft)}
-.tag.mod{background:var(--info-soft)}
-.tag.hyp{background:var(--yellow)}
-.tag.risk{background:var(--warn-soft)}
-.tag.ext{background:#eee}
-.tbl{overflow-x:auto;border:3px solid #000;background:#fff;margin:22px 8px 22px 0;box-shadow:8px 8px 0 var(--yellow)}
+.tag.obs{background:var(--ok-soft)}.tag.mod{background:var(--info-soft)}.tag.hyp{background:var(--yellow)}.tag.risk{background:var(--warn-soft)}.tag.ext{background:#e7e3d6}
+.tbl{overflow-x:auto;border:3px solid #000;background:#fff;margin:24px 8px 24px 0;box-shadow:8px 8px 0 var(--yellow)}
 table{border-collapse:collapse;width:100%;font-size:12.5px;line-height:1.7;min-width:640px}
 th,td{padding:10px 14px;text-align:left;vertical-align:top;border-bottom:2px solid #000}
-td+td,th+th{border-left:2px solid #e2e2e2}
+td+td,th+th{border-left:2px solid #e2dfd2}
 th{font:700 11px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.07em;background:var(--yellow);border-bottom:3px solid #000}
 tr:last-child td{border-bottom:0}
-tbody tr:nth-child(even) td{background:#fafafa}
+tbody tr:nth-child(even) td{background:#faf7ec}
+tbody tr:hover td{background:var(--yellow-soft)}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-td b{font-weight:700}
-.fig{margin:26px 8px 26px 0;border:3px solid #000;background:#fff;overflow-x:auto;box-shadow:8px 8px 0 var(--yellow)}
-.fig svg{display:block;width:100%;min-width:760px;height:auto}
+.fig{margin:28px 8px 28px 0;border:3px solid #000;background:#fff;overflow-x:auto;box-shadow:8px 8px 0 var(--yellow);background-image:radial-gradient(rgba(0,0,0,.09) 1px,transparent 1.3px);background-size:18px 18px}
+.fig svg{display:block;width:100%;max-width:1500px;margin:0 auto;min-width:760px;height:auto}
 .fig figcaption,.cap{font:italic 400 12.5px/1.6 var(--mono);padding:10px 16px;border-top:3px solid #000;background:#fff}
 figure{margin:0}
-.note{font-size:12.5px;line-height:1.8;color:#333}
-.callout{background:var(--yellow-soft);border:3px solid #000;padding:12px 18px;margin:22px 8px 22px 0;font-size:13.5px;line-height:1.85;box-shadow:6px 6px 0 #000}
+.note{font-size:12.5px;line-height:1.8;color:#2b2b2b}
+.callout{background:var(--yellow-soft);border:3px solid #000;padding:14px 20px;margin:24px 8px 24px 0;font-size:13.5px;line-height:1.85;box-shadow:6px 6px 0 #000}
 .callout.warn{background:var(--warn-soft)}
-.callout b{background:transparent;border-bottom:3px solid var(--yellow)}
+.callout.clarity{background:#fff;box-shadow:8px 8px 0 var(--yellow)}
+.callout.clarity h4{margin-top:0;background:var(--yellow);border:2px solid #000;padding:0 8px}
+.callout b{border-bottom:3px solid var(--yellow)}
 .inv{counter-reset:inv;list-style:none;padding:0}
 .inv li{counter-increment:inv;padding:10px 16px 10px 58px;position:relative;border:3px solid #000;background:#fff;margin:12px 8px 12px 0;box-shadow:5px 5px 0 var(--yellow);font-size:13.5px;line-height:1.8}
 .inv li:before{content:"I" counter(inv);position:absolute;left:0;top:0;bottom:0;width:44px;display:flex;align-items:center;justify-content:center;font:400 17px var(--display);background:var(--yellow);border-right:3px solid #000}
@@ -105,6 +132,112 @@ pre code .ln:before{content:attr(data-n);position:absolute;left:0;width:40px;tex
 footer{margin-top:90px;padding:20px 0 0;border-top:4px solid #000;font-size:12px;line-height:1.8;color:#222}
 .totop{position:fixed;right:18px;bottom:18px;background:var(--yellow);border:3px solid #000;box-shadow:4px 4px 0 #000;font:400 14px var(--display);padding:6px 12px;z-index:9;line-height:1.3}
 .totop:hover{background:#fff}
+
+/* ---------- pull quotes ---------- */
+.pull{position:relative;margin:56px 8px 56px 0;padding:clamp(34px,4vw,60px) clamp(22px,4vw,64px) 28px clamp(60px,9vw,150px);background:#000;color:#fff;border:4px solid #000;box-shadow:12px 12px 0 var(--yellow);overflow:hidden}
+.pull:before{content:"\201C";position:absolute;left:clamp(8px,2vw,34px);top:-.18em;font:400 clamp(150px,20vw,320px)/1 var(--display);color:var(--yellow);pointer-events:none}
+.pull:after{content:"\201D";position:absolute;right:clamp(8px,2vw,34px);bottom:-.62em;font:400 clamp(110px,14vw,230px)/1 var(--display);color:var(--yellow);opacity:.35;pointer-events:none}
+.pull p{position:relative;margin:0;font:400 clamp(24px,3.5vw,54px)/1.12 var(--display);letter-spacing:-.03em;max-width:1200px}
+.pull p em{font-style:normal;color:var(--yellow)}
+.pull cite{position:relative;display:block;margin-top:18px;font:500 12.5px/1.5 var(--mono);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:#d8d2bd}
+
+
+/* ---------- contribute ---------- */
+.tracks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:26px 0}
+.track-card{background:#fff;border:3px solid #000;box-shadow:6px 6px 0 var(--yellow);padding:16px 18px 18px;font-size:13.5px;line-height:1.75;position:relative;transition:transform .25s,box-shadow .25s}
+.track-card:hover{transform:translate(-3px,-3px);box-shadow:10px 10px 0 var(--yellow)}
+.track-card .k{position:absolute;right:12px;top:6px;font:400 44px/1 var(--display);color:var(--yellow);-webkit-text-stroke:2px #000}
+.track-card h4{border:0;display:block;font:400 18px/1.2 var(--display);text-transform:none;letter-spacing:-.02em;margin:0 44px 6px 0}
+.track-card p{margin:6px 0}
+.cta-band{margin:36px 0;background:#000;color:#fff;border:4px solid #000;box-shadow:12px 12px 0 var(--yellow);padding:clamp(22px,3.4vw,48px)}
+.cta-band h3{color:#fff;margin:0 0 8px;font-size:clamp(26px,3.6vw,52px)}
+.cta-band h3:before{display:none}
+.cta-band p{color:#e9e4d2;max-width:900px}
+.cta-row{display:flex;flex-wrap:wrap;gap:16px;margin-top:22px}
+.cta-row a{font:400 17px/1 var(--display);letter-spacing:-.01em;color:#000;background:var(--yellow);border:3px solid #fff;padding:15px 20px;box-shadow:5px 5px 0 #fff;transition:transform .15s,box-shadow .15s,background .15s}
+.cta-row a:hover{background:#fff;transform:translate(-3px,-3px);box-shadow:8px 8px 0 var(--yellow)}
+.rules{columns:2;column-gap:36px}
+.rules li{break-inside:avoid}
+
+/* ---------- animated charts ---------- */
+.viz{border:4px solid #000;background:#fff;box-shadow:10px 10px 0 var(--yellow);margin:30px 8px 30px 0;padding:clamp(16px,2.4vw,34px);background-image:radial-gradient(rgba(0,0,0,.08) 1px,transparent 1.3px);background-size:18px 18px}
+.viz h3{margin:0 0 4px}
+.viz .sub{margin-bottom:16px}
+.viz-row{display:grid;grid-template-columns:minmax(260px,420px) minmax(0,1fr);gap:clamp(18px,3vw,50px);align-items:center}
+.donut{position:relative;width:100%;max-width:420px;margin:0 auto;aspect-ratio:1/1}
+.donut svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.donut .trk{fill:none;stroke:#e5dfc9;stroke-width:26}
+.donut .trk2{fill:none;stroke:#e5dfc9;stroke-width:16}
+.donut .arc{fill:none;stroke:var(--yellow);stroke-width:26;transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1),stroke .4s}
+.donut .arc.over{stroke:var(--warn)}
+.donut .arc2{fill:none;stroke:var(--navy);stroke-width:16;transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)}
+.donut .ring{fill:none;stroke:#000;stroke-width:3}
+.donut .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.donut .mid b{font:400 clamp(34px,5vw,64px)/1 var(--display);letter-spacing:-.04em}
+.donut .mid small{font:700 11px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;margin-top:6px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font:600 12px/1.4 var(--mono);margin-top:10px;justify-content:center}
+.legend i{display:inline-block;width:14px;height:14px;border:2px solid #000;margin-right:6px;vertical-align:-2px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.ctl button{font:700 13px/1 var(--mono);background:#fff;border:3px solid #000;padding:10px 14px;cursor:pointer;box-shadow:4px 4px 0 #000;transition:transform .15s,box-shadow .15s,background .15s;letter-spacing:.04em}
+.ctl button:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #000}
+.ctl button.on{background:var(--yellow)}
+.ctl button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+.slide{width:100%;margin:6px 0 20px;height:34px;cursor:grab}
+.slide:active{cursor:grabbing}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:14px;background:#fff;border:3px solid #000}
+input[type=range]::-moz-range-track{height:8px;background:#fff;border:3px solid #000}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:32px;margin-top:-12px;background:var(--yellow);border:3px solid #000;box-shadow:3px 3px 0 #000}
+input[type=range]::-moz-range-thumb{width:24px;height:28px;background:var(--yellow);border:3px solid #000;border-radius:0;box-shadow:3px 3px 0 #000}
+.read{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.read div{border:3px solid #000;background:#fff;padding:10px 14px;box-shadow:4px 4px 0 var(--yellow)}
+.read b{display:block;font:400 clamp(22px,2.4vw,34px)/1.1 var(--display);letter-spacing:-.03em}
+.read small{font:500 12px/1.4 var(--sans);color:#333}
+.verdict{margin-top:16px;font:700 13px/1.6 var(--mono);padding:10px 14px;border:3px solid #000;background:var(--ok-soft);transition:background .3s}
+.verdict.bad{background:var(--warn-soft)}.verdict.mid{background:var(--yellow-soft)}
+.hbars{display:grid;gap:16px}
+.hb{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) auto;gap:14px;align-items:center;font:600 13px/1.3 var(--mono)}
+.hb .bar{height:34px;border:3px solid #000;background:#fff;position:relative;overflow:hidden}
+.hb .bar i{position:absolute;left:0;top:0;bottom:0;width:var(--w);background:var(--yellow);border-right:3px solid #000;transition:width 1.3s cubic-bezier(.2,.8,.2,1)}
+.hb .bar i.k{background:var(--navy)}
+.hb .bar i.g{background:#bbb}
+.hb em{font:400 18px/1 var(--display);font-style:normal;letter-spacing:-.02em;min-width:64px;text-align:right}
+.js .hb .bar i{width:0}
+.js .viz.in .hb .bar i{width:var(--w)}
+
+/* ---------- motion ---------- */
+.rv{opacity:0;transform:translateY(34px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1),box-shadow .25s}
+.rv.in{opacity:1;transform:none}
+.card.rv.in:hover,.stat.rv.in:hover{transform:translate(-3px,-3px)}
+.fig .s-bar,.fig .s-bar2,.fig .s-bar3{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.fig.in .s-bar,.fig.in .s-bar2,.fig.in .s-bar3{transform:scaleX(1)}
+@keyframes march{to{stroke-dashoffset:-22}}
+@keyframes marq{to{transform:translateX(-50%)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes pop{from{transform:scale(0) rotate(-40deg)}to{transform:none}}
+@keyframes glow{0%,100%{opacity:.25}50%{opacity:.7}}
+.s-ard{animation:march 1.3s linear infinite}
+.s-frame{animation:march 6s linear infinite}
+.fig svg circle.s-acc{transform-box:fill-box;transform-origin:center;animation:bob 3.4s ease-in-out infinite}
+.fig svg circle.s-acc:nth-of-type(2n){animation-delay:-1.1s}.fig svg circle.s-acc:nth-of-type(3n){animation-delay:-2.2s}
+.s-ark{stroke-dasharray:10 6;animation:march .9s linear infinite}
+.o1,.o2{transform-box:view-box;transform-origin:300px 300px}
+.o1{animation:spin 26s linear infinite}.o2{animation:spin 40s linear infinite reverse}
+.o1 .cn,.o2 .cn{transform-box:fill-box;transform-origin:center}
+.o1 .cn{animation:spin 26s linear infinite reverse}.o2 .cn{animation:spin 40s linear infinite}
+.hv{transform-box:fill-box;transform-origin:center;animation:bob 4s ease-in-out infinite}
+.hv2{transform-box:fill-box;transform-origin:center;animation:bob 5.2s ease-in-out infinite -2s}
+.hshield{transform-box:fill-box;transform-origin:center;animation:pulse 3.6s ease-in-out infinite}
+.hglow{animation:glow 3.6s ease-in-out infinite}
+.hdash{animation:march 9s linear infinite}
+@media (prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation:none!important;transition:none!important}
+  .rv{opacity:1;transform:none}
+  .fig .s-bar,.fig .s-bar2,.fig .s-bar3{transform:none}
+  .hb .bar i{width:var(--w)}
+}
 
 /* ---------- SVG theme ---------- */
 svg text{font-family:"Helvetica Neue",Arial,Helvetica,sans-serif}
@@ -132,19 +265,23 @@ svg text{font-family:"Helvetica Neue",Arial,Helvetica,sans-serif}
 @media (max-width:1020px){
   nav.toc{grid-template-columns:repeat(2,minmax(0,1fr));margin-right:10px}
   nav.toc .logo{grid-row:auto;grid-column:1 / -1}
-  .g2,.g3,.g4{grid-template-columns:1fr}
+  .g2,.g3,.g4,.hero,.viz-row,.tracks{grid-template-columns:1fr}.rules{columns:1}
+  .hero{margin-top:44px}
+  .hero-art{max-width:520px}
   .layout{padding:12px 14px 0}
+  .hb{grid-template-columns:1fr auto}.hb .bar{grid-column:1 / -1;order:3}
 }
-@media print{nav.toc,.totop{display:none}}
+@media print{nav.toc,.totop,#prog,.ticker{display:none}.rv{opacity:1;transform:none}}
 </style>
 </head>
 <body>
+<div id="prog"></div>
 <div class="layout" id="top">
 <nav class="toc" aria-label="Contents">
   <a class="logo" href="#top" aria-label="Shielded Dollar Protocol, top of page">
     <svg viewBox="0 0 120 120" role="img" aria-hidden="true">
       <rect x="6" y="6" width="108" height="108" fill="#000"/>
-      <path d="M60 20 L96 34 V62 C96 82 80 96 60 104 C40 96 24 82 24 62 V34 Z" fill="#ffc600" stroke="#fff" stroke-width="4"/>
+      <path d="M60 20 L96 34 V62 C96 82 80 96 60 104 C40 96 24 82 24 62 V34 Z" fill="#d6a01c" stroke="#fff" stroke-width="4"/>
       <text x="60" y="68" text-anchor="middle" font-family="Archivo Black,Arial Black,sans-serif" font-weight="900" font-size="26" fill="#000" letter-spacing="-1">SDP</text>
     </svg>
   </a>
@@ -158,22 +295,59 @@ svg text{font-family:"Helvetica Neue",Arial,Helvetica,sans-serif}
   <a class="item" href="#landscape"><b>Landscape</b><span>the Zcash stack</span></a>
   <a class="item" href="#security"><b>Security</b><span>threat model</span></a>
   <a class="item" href="#regulatory"><b>Rules</b><span>not legal advice</span></a>
-  <a class="item" href="#open"><b>Unknowns</b><span>open questions</span></a>
+  <a class="item" href="#contribute"><b>Join in</b><span>contribute</span></a>
   <a class="item" href="#sources"><b>Sources</b><span>links</span></a>
 </nav>
 <main>
 <header class="hero">
-  <h1><span class="speck">Shielded Dollar Protocol</span></h1>
-  <p class="meta">Specification draft v0.1<i>×</i>30 Nov 2026<i>×</i>Zcash</p>
-  <p class="lede">A reserve-backed dollar that lives inside Zcash's shielded pool, and the shielded-native DeFi that grows on top of it. Public at the edges, private in the middle.</p>
-  <div class="banner"><b>Status: specification draft, nothing deployed.</b> Zcash Shielded Assets (ZSAs) are not enabled on Zcash mainnet, and no activation date is set. Figures marked <span class="tag mod">model</span> are scenario outputs from stated assumptions, not forecasts. Figures marked <span class="tag obs">observed</span> come from the dated sources in §12. <b>"Shielded Dollar Protocol" (SDP) and the asset ticker "zUSD" are working names</b> and can be changed in one pass (see the README).</div>
+  <div class="hero-copy">
+    <h1><span class="speck">Shielded Dollar Protocol</span></h1>
+    <p class="meta">Specification draft v0.1<i>×</i>30 Nov 2026<i>×</i>Zcash</p>
+    <div class="by">
+      <span class="who"><small>Author</small>Udoka A.M.</span>
+      <a href="https://x.com/Udoka_AM" rel="me noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>@Udoka_AM</a>
+      <a href="https://github.com/Udoka-AM" rel="me noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2 0-.4-.5-1.6.2-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.6.2 2.9.1 3.2.8.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg>Udoka-AM</a>
+    </div>
+    <p class="lede">A reserve-backed dollar that lives inside Zcash's shielded pool, and the shielded-native DeFi that grows on top of it.</p>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <span class="tape">zUSD · shielded · 1:1 reserve</span>
+    <svg viewBox="0 0 600 600">
+      <circle class="hdash" cx="300" cy="300" r="268" fill="none" stroke="#000" stroke-width="2" stroke-dasharray="4 10"/>
+      <circle cx="300" cy="300" r="210" fill="none" stroke="#000" stroke-width="1.6" stroke-dasharray="2 8" opacity=".6"/>
+      <circle class="hglow" cx="300" cy="300" r="150" fill="#d6a01c" opacity=".3"/>
+      <g class="o2">
+        <g transform="translate(300 32)"><g class="cn"><circle r="26" fill="#fff" stroke="#000" stroke-width="4"/><text y="8" text-anchor="middle" font-family="Archivo Black,Arial Black,sans-serif" font-size="22" fill="#000">z</text></g></g>
+        <g transform="translate(568 300)"><g class="cn"><rect x="-22" y="-22" width="44" height="44" fill="#223249" stroke="#000" stroke-width="4"/><text y="7" text-anchor="middle" font-family="Archivo Black,Arial Black,sans-serif" font-size="20" fill="#d6a01c">$</text></g></g>
+        <g transform="translate(32 300)"><g class="cn"><circle r="20" fill="#d6a01c" stroke="#000" stroke-width="4"/></g></g>
+      </g>
+      <g class="o1">
+        <g transform="translate(300 90)"><g class="cn"><circle r="24" fill="#f0dea0" stroke="#000" stroke-width="4"/><text y="7" text-anchor="middle" font-family="Archivo Black,Arial Black,sans-serif" font-size="20" fill="#000">z</text></g></g>
+        <g transform="translate(510 300)"><g class="cn"><circle r="24" fill="#f0dea0" stroke="#000" stroke-width="4"/><text y="7" text-anchor="middle" font-family="Archivo Black,Arial Black,sans-serif" font-size="20" fill="#000">z</text></g></g>
+        <g transform="translate(300 510)"><g class="cn"><circle r="24" fill="#f0dea0" stroke="#000" stroke-width="4"/><text y="7" text-anchor="middle" font-family="Archivo Black,Arial Black,sans-serif" font-size="20" fill="#000">z</text></g></g>
+        <g transform="translate(90 300)"><g class="cn"><circle r="24" fill="#f0dea0" stroke="#000" stroke-width="4"/><text y="7" text-anchor="middle" font-family="Archivo Black,Arial Black,sans-serif" font-size="20" fill="#000">z</text></g></g>
+      </g>
+      <g class="hshield">
+        <rect x="205" y="205" width="190" height="190" fill="#000"/>
+        <path d="M300 222 L368 248 V300 C368 338 338 364 300 378 C262 364 232 338 232 300 V248 Z" fill="#d6a01c" stroke="#fff" stroke-width="5"/>
+        <text x="300" y="316" text-anchor="middle" font-family="Archivo Black,Arial Black,sans-serif" font-size="38" fill="#000" letter-spacing="-2">zUSD</text>
+      </g>
+      <g class="hv"><rect x="40" y="96" width="62" height="62" fill="#fff" stroke="#000" stroke-width="4" transform="rotate(-10 71 127)"/><text x="71" y="138" text-anchor="middle" font-family="Archivo Black,Arial Black,sans-serif" font-size="28" fill="#000">$1</text></g>
+      <g class="hv2"><rect x="470" y="440" width="70" height="46" fill="#000" transform="rotate(8 505 463)"/><text x="505" y="472" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="15" fill="#d6a01c" letter-spacing="2">1 : 1</text></g>
+    </svg>
+  </div>
 </header>
+<div class="banner"><b>Status: specification draft, nothing deployed.</b> Zcash Shielded Assets (ZSAs) are not enabled on Zcash mainnet, and no activation date is set. Figures marked <span class="tag mod">model</span> are scenario outputs from stated assumptions, not forecasts. Figures marked <span class="tag obs">observed</span> come from the dated sources in §12. <b>"Shielded Dollar Protocol" (SDP) and the asset ticker "zUSD" are working names</b> and can be changed in one pass (see the README).</div>
+<div class="ticker" aria-hidden="true"><div class="track">
+  <span>ZSA · ZIP 226/227</span><span>~29% of ZEC supply shielded</span><span>330 actions a block</span><span>570,240 transfers a day ceiling</span><span>1 USDC in = 1 zUSD out</span><span>NU7 live 5–6 Nov 2026</span><span>Fees paid in ZEC</span><span>Threshold keys, no single signer</span>
+  <span>ZSA · ZIP 226/227</span><span>~29% of ZEC supply shielded</span><span>330 actions a block</span><span>570,240 transfers a day ceiling</span><span>1 USDC in = 1 zUSD out</span><span>NU7 live 5–6 Nov 2026</span><span>Fees paid in ZEC</span><span>Threshold keys, no single signer</span>
+</div></div>
 
 <section id="overview">
   <h2><span class="n">1</span>Overview</h2>
   <p class="sub">What the protocol is, what it does, and what it deliberately does not do.</p>
 
-  <p>The <b>Shielded Dollar Protocol (SDP)</b> defines a reserve-backed dollar asset, <b>zUSD</b>, issued as a Zcash Shielded Asset (ZSA, ZIP 226/227) and held in Zcash's shielded pool. Dollars come in from a public reserve chain (Base USDC in the reference design) and go out the same way. In between they move as shielded notes: sender, receiver, amount and history are hidden, and fees are paid in ZEC.</p>
+  <p>The <b>Shielded Dollar Protocol (SDP)</b> defines <b>zUSD</b>, a private receipt for dollars that are already held in reserve as real USDC. Each zUSD is issued as a Zcash Shielded Asset (ZSA, ZIP 226/227) only against one USDC deposited into that reserve, and lives in Zcash's shielded pool. Dollars come in from a public reserve chain (Base USDC in the reference design) and go out the same way. SDP never creates USDC. In between they move as shielded notes: sender, receiver, amount and history are hidden, and fees are paid in ZEC.</p>
   <p>On top of that dollar, SDP specifies a <b>shielded-native market layer</b>: atomic asset swaps (ZIP 228), request-for-quote matching, pooled liquidity and intent-routed cross-chain legs, all settling in the shielded pool. The stablecoin comes first because every market needs a unit of account, and today Zcash has none that is private and not volatile.</p>
 
   <figure class="fig">
@@ -217,6 +391,23 @@ svg text{font-family:"Helvetica Neue",Arial,Helvetica,sans-serif}
 </svg>
     <figcaption>Figure 1. Lifecycle of zUSD. The only public events are the ones that touch the reserve.</figcaption>
   </figure>
+
+
+  <div class="callout clarity"><b>What zUSD is, and what it is not.</b>
+    <div class="grid g2" style="margin-top:12px">
+      <div><h4>zUSD is</h4><ul>
+        <li>A <b>1:1 reserve-backed receipt</b> for USDC. One zUSD exists only because one real USDC sits in the reserve.</li>
+        <li>A <b>separate Zcash-native token</b> whose issuer is the protocol's reserve operator set, not Circle.</li>
+        <li>Redeemable by burning it: the reserve then releases the same amount of USDC on the public chain.</li>
+      </ul></div>
+      <div><h4>zUSD is not</h4><ul>
+        <li><b>Not USDC and not minted by SDP independently.</b> Circle remains the only issuer of USDC. SDP holds and moves USDC it has received; it never prints dollars.</li>
+        <li><b>Not a Circle product.</b> Circle's supported-chain list does not include Zcash, and this document assumes no Circle or other partner agreement.</li>
+        <li><b>Not trustless.</b> Holders trust the operator set's custody and the USDC behind it, which is why proof of reserves ships in v1.</li>
+      </ul></div>
+    </div>
+    <p class="note" style="margin:10px 0 0">If Circle or another regulated issuer later agrees to back or issue a Zcash dollar directly (the way Circle's xReserve backs Aleo's USDCx), SDP's asset, ledger and market layers work unchanged; only the reserve and issuer roles change hands.</p>
+  </div>
 
   <h3>Three layers</h3>
   <div class="grid g3">
@@ -268,6 +459,8 @@ svg text{font-family:"Helvetica Neue",Arial,Helvetica,sans-serif}
     <div class="card"><h4>P6 · No reference design for auditable-but-private supply</h4><p>Regulators and counterparties want to see that a stablecoin is fully backed. ZSA issuance and burn are transparent while transfers are shielded, which fits that need, but nobody has published the reserve, ledger, key and redemption machinery around it.</p></div>
   </div>
 
+  <blockquote class="pull rv" style="margin-left:0"><p>About <em>29%</em> of ZEC supply sits in shielded pools, and the whole chain moves about <em>7,700</em> transactions a day.</p><cite>Observed · Blockworks Zcash Token Holder Reports, Q2 and Q3 2026 · figures restated</cite></blockquote>
+
   <h3>What changes if SDP works</h3>
   <ul>
     <li>Zcash gets its first <b>private unit of account</b>: a payment can be hidden and still be for a fixed dollar amount.</li>
@@ -286,6 +479,20 @@ svg text{font-family:"Helvetica Neue",Arial,Helvetica,sans-serif}
     <div class="stat"><div class="v">~29%</div><div class="l">of ZEC supply in shielded pools, about 4.9M ZEC, end of Q3 2026 <span class="tag obs">observed</span></div></div>
     <div class="stat"><div class="v">6.6 TPS</div><div class="l">ceiling for 2-action shielded transfers after ZIP 218 (was ~2.9) <span class="tag obs">observed</span></div></div>
     <div class="stat"><div class="v">0</div><div class="l">non-ZEC assets transacting on Zcash mainnet today <span class="tag obs">observed</span></div></div>
+  </div>
+
+  <div class="viz rv">
+    <h3>Shielded supply and block space</h3>
+    <p class="sub">Left: share of ZEC supply held shielded. Right: how much of the 2-action block budget each case uses on average (ceiling = 570,240 transfers a day). <span class="tag obs">observed</span> <span class="tag mod">model</span></p>
+    <div class="viz-row">
+      <div><div class="donut" data-pct="29"><svg viewBox="0 0 320 320" aria-hidden="true"><circle class="trk" cx="160" cy="160" r="130"/><circle class="arc" cx="160" cy="160" r="130" stroke-dasharray="816.8" style="stroke-dashoffset:579.9"/><circle class="ring" cx="160" cy="160" r="143"/><circle class="ring" cx="160" cy="160" r="117"/></svg><div class="mid"><b>29%</b><small>of ZEC supply shielded</small></div></div><div class="legend"><span><i style="background:var(--yellow)"></i>shielded, ~4.9M ZEC</span></div></div>
+      <div class="hbars">
+        <div class="hb"><span>Zcash today, all tx</span><div class="bar"><i class="g" style="--w:1.4%"></i></div><em data-count="1.4" data-suf="%" data-dec="1">1.4%</em></div>
+        <div class="hb"><span>SDP · $100M/mo</span><div class="bar"><i style="--w:2.9%"></i></div><em data-count="2.9" data-suf="%" data-dec="1">2.9%</em></div>
+        <div class="hb"><span>SDP · $1B/mo</span><div class="bar"><i style="--w:29%"></i></div><em data-count="29" data-suf="%">29%</em></div>
+        <div class="hb"><span>SDP · $10B/mo</span><div class="bar"><i class="k" style="--w:100%"></i></div><em data-count="292" data-suf="%">292%</em></div>
+      </div>
+    </div>
   </div>
 
   <div class="tbl"><table>
@@ -327,6 +534,8 @@ svg text{font-family:"Helvetica Neue",Arial,Helvetica,sans-serif}
     <li>Zodl reported over $600M of ZEC swaps between Oct 2025 and its March 2026 funding announcement, roughly $110M a month over those five months. That is the closest existing measure of dollar-in, ZEC-out demand on Zcash.</li>
   </ul>
   <p>SDP does not operate ramps or hold licences for them. It exposes a gateway API and a claim-secret redemption flow, and corridor operators integrate those. This keeps the protocol neutral and puts local legal duties (for example, Peru's AML-only VASP regime or Brazil's central-bank rules in force since Feb 2026) with the party that has the local relationship.</p>
+
+  <blockquote class="pull rv" style="margin-left:0"><p>NEAR Intents has settled about <em>$29.3B</em> in cumulative volume, and ZEC swaps were close to <em>40%</em> of it in early September.</p><cite>Observed · NEAR Intents reporting, Sep 2026 · figures restated</cite></blockquote>
 
   <h3>4.2 Shielded-native DeFi</h3>
   <p>Zcash has no general shielded smart contracts. SDP therefore treats DeFi as a ladder of mechanisms, each unlocking more, each with a named caveat. Nothing below Stage 1 is assumed to work until it is built and tested.</p>
@@ -374,6 +583,28 @@ svg text{font-family:"Helvetica Neue",Arial,Helvetica,sans-serif}
 <section id="volumes">
   <h2><span class="n">5</span>Volume scenarios</h2>
   <p class="sub">Four scenarios, from a first pilot to a stretch case that needs more capacity than Zcash has today. All are <span class="tag mod">model</span> outputs.</p>
+
+  <div class="viz rv" id="sim">
+    <h3>Move the volume</h3>
+    <p class="sub">Drag the slider or pick a scenario. The outer ring is average use of today's 2-action block budget; the inner ring is the same at a 5× peak. <span class="tag mod">model</span></p>
+    <div class="ctl" role="group" aria-label="Scenarios">
+      <button type="button" data-v="5e6">Pilot · $5M</button><button type="button" data-v="1e8">Traction · $100M</button><button type="button" data-v="1e9">Scale · $1B</button><button type="button" data-v="1e10">Stretch · $10B</button>
+    </div>
+    <input class="slide" id="simRange" type="range" min="0" max="1000" value="400" aria-label="Monthly volume in dollars, log scale">
+    <div class="viz-row">
+      <div><div class="donut" id="simDonut"><svg viewBox="0 0 320 320" aria-hidden="true"><circle class="trk" cx="160" cy="160" r="130"/><circle class="arc" id="sArc" cx="160" cy="160" r="130" stroke-dasharray="816.8" stroke-dashoffset="816.8"/><circle class="trk2" cx="160" cy="160" r="100"/><circle class="arc2" id="sArc2" cx="160" cy="160" r="100" stroke-dasharray="628.3" stroke-dashoffset="628.3"/><circle class="ring" cx="160" cy="160" r="143"/><circle class="ring" cx="160" cy="160" r="117"/></svg><div class="mid"><b id="sPct">0%</b><small>average block use</small></div></div>
+        <div class="legend"><span><i style="background:var(--yellow)"></i>average</span><span><i style="background:var(--navy)"></i>5× peak</span></div></div>
+      <div>
+        <div class="read">
+          <div><b id="sVol">$0</b><small>monthly volume</small></div>
+          <div><b id="sTx">0</b><small>transfers a day</small></div>
+          <div><b id="sOut">$0</b><small>outstanding zUSD (3 turns a month)</small></div>
+          <div><b id="sFee">$0</b><small>illustrative annual fee at 20 bps</small></div>
+        </div>
+        <div class="verdict" id="sVerdict">–</div>
+      </div>
+    </div>
+  </div>
 
   <div class="tbl"><table>
     <thead><tr><th>Scenario</th><th class="num">Monthly volume</th><th class="num">Transfers/day</th><th class="num">Block budget used (avg)</th><th class="num">Outstanding zUSD</th><th class="num">Illustrative DeFi swaps/mo</th><th class="num">New notes/mo</th><th class="num">Fee at 20 bps, per year</th></tr></thead>
@@ -423,6 +654,19 @@ svg text{font-family:"Helvetica Neue",Arial,Helvetica,sans-serif}
 </svg>
     <figcaption>Figure 3. Demand against capacity. The Scale scenario fits under today's ceiling on average but not at a 5× peak; the Stretch scenario does not fit without a capacity change. The Tachyon bar is a published design target, not a shipped capability.</figcaption>
   </figure>
+
+  <div class="viz rv">
+    <h3>Illustrative annual fee at 20 bps</h3>
+    <p class="sub">Bar length is on a log scale so all four cases are visible. <span class="tag mod">model</span></p>
+    <div class="hbars">
+      <div class="hb"><span>Pilot · $5M/mo</span><div class="bar"><i style="--w:14%"></i></div><em>$120K</em></div>
+      <div class="hb"><span>Traction · $100M/mo</span><div class="bar"><i style="--w:47%"></i></div><em>$2.4M</em></div>
+      <div class="hb"><span>Scale · $1B/mo</span><div class="bar"><i style="--w:72%"></i></div><em>$24M</em></div>
+      <div class="hb"><span>Stretch · $10B/mo</span><div class="bar"><i class="k" style="--w:97%"></i></div><em>$240M</em></div>
+    </div>
+  </div>
+
+  <blockquote class="pull rv" style="margin-left:0"><p>Zodl reported over <em>$600M</em> of ZEC swaps in the five months to its March 2026 funding announcement.</p><cite>Observed · Zodl, reported March 2026 · restated, roughly $110M a month</cite></blockquote>
 
   <h3>What the numbers say</h3>
   <ul>
@@ -625,7 +869,7 @@ pub trait ZcashAssetAdapter {
   </figure>
 
   <h3>6.5 Capacity and growth path</h3>
-  <p>Zcash now shares a <b>330-unit shielded budget per block</b> (ZIP 218): Orchard up to 330 actions, Ironwood up to 330, Sapling up to 300, counted together. At 25-second blocks that is about 6.6 two-action transfers a second. Whether ZSA actions draw from the same budget is an open question (§11, Q1); this document assumes they do.</p>
+  <p>Zcash now shares a <b>330-unit shielded budget per block</b> (ZIP 218): Orchard up to 330 actions, Ironwood up to 330, Sapling up to 300, counted together. At 25-second blocks that is about 6.6 two-action transfers a second. Whether ZSA actions draw from the same budget is not settled in public text; this document assumes they do.</p>
   <figure class="fig">
 <svg viewBox="0 0 1000 250" role="img" aria-label="Growth path in four stages: today under ZIP 218, then batching and larger tickets, then a possible block-size rise, then Tachyon recursive proofs.">
   <defs>
@@ -783,6 +1027,8 @@ pub trait ZcashAssetAdapter {
       <tr><td><b>Ztarknet, Zoro</b></td><td>Starknet L2 settling to Zcash through a STARK-verify TZE, in development; Zoro is a Zcash light client by StarkWare. Open debate about redundancy.</td><td><span class="tag obs">helps</span> Stage 5 path. <span class="tag risk">risk</span> TZE activation.</td></tr>
     </tbody></table></div>
 
+  <blockquote class="pull rv" style="margin-left:0"><p>USDCx on Aleo went live on <em>27 Jan 2026</em>, minted through Circle xReserve and backed 1:1 by USDC.</p><cite>Observed · Aleo and Circle, January 2026 · restated</cite></blockquote>
+
   <h3>8.5 Comparable systems</h3>
   <div class="tbl"><table>
     <thead><tr><th>System</th><th>What it is</th><th>Difference from SDP</th></tr></thead>
@@ -831,23 +1077,40 @@ pub trait ZcashAssetAdapter {
   <p><b>Design stance.</b> The protocol is neutral about who holds zUSD inside the pool. Everything that can be regulated sits at the edges, where SDP puts <b>policy hooks</b>: sanctions screening at deposit and redemption, per-band limits, and an operator-level freeze at the redemption step. The operator set, not the protocol, answers to a regulator, and each operator can choose its jurisdictions.</p>
 </section>
 
-<section id="open">
-  <h2><span class="n">11</span>Open questions and gaps</h2>
-  <p class="sub">Things the documentation cannot settle from public sources. Each has an owner type and a way to close it.</p>
-  <div class="tbl"><table>
-    <thead><tr><th>#</th><th>Question</th><th>Why it matters</th><th>How to close</th></tr></thead>
-    <tbody>
-      <tr><td>Q1</td><td>Do ZSA actions count against the ZIP 218 shielded budget?</td><td>Sets true capacity for every scenario</td><td>Read the ZIP 218 text against the ZSA bundle rules; ask the ZIP editors</td></tr>
-      <tr><td>Q2</td><td>Which network upgrade will activate ZSAs, and when?</td><td>Gate A</td><td>Track the NU8 scoping threads and Arborist calls; offer test vectors and review</td></tr>
-      <tr><td>Q3</td><td>Can a FROST threshold scheme sign ZIP 227 issuance (BIP-340 on secp256k1) with the Foundation's crates?</td><td>D5 and T1</td><td>Prototype in WP6; ask the Zcash Foundation FROST maintainers</td></tr>
-      <tr><td>Q4</td><td>Will a PCZT-style format for ZSAs exist, and when?</td><td>Fee sponsorship and hardware signing</td><td>Raise on the ZIPs repository; track ZIP 248 work</td></tr>
-      <tr><td>Q5</td><td>Will Zodl, zingolib or Zallet ship ZSA receive and send, and which first?</td><td>Gate C</td><td>Direct conversations; ship reference integration code</td></tr>
-      <tr><td>Q6</td><td>Are the shielded legs of NEAR Intents swaps actually private end to end?</td><td>Whether Stage 4 can be offered for private flows</td><td>Test with canary flows and chain analysis; publish results</td></tr>
-      <tr><td>Q7</td><td>Is a freeze at the redemption step enough for US and EU counsel?</td><td>Who can operate and where</td><td>Written opinions per jurisdiction (Gate D)</td></tr>
-      <tr><td>Q8</td><td>How much does burn-to-payout correlation leak at real volumes?</td><td>T6 and the core privacy claim</td><td>Simulation with synthetic traffic; denomination tuning on testnet</td></tr>
-      <tr><td>Q9</td><td>Does the Least Authority ZSA audit cover the code that activates, and who will audit the Ironwood-era path?</td><td>Gate B</td><td>Request scope from QEDIT and the Zcash Foundation; budget for an independent review</td></tr>
-      <tr><td>Q10</td><td>Does Zaino scan ZSA notes today, and at what cost per wallet?</td><td>Light-client users and WP11</td><td>Test on the ZSA testnet; contribute fixes upstream</td></tr>
-    </tbody></table></div>
+<section id="contribute">
+  <h2><span class="n">11</span>Contribute to the research</h2>
+  <p class="sub">This is ongoing engineering research, and it is not finished. I am opening it up: if you work on Zcash, on stablecoins, or on the security and law around them, I want your eyes on it and your name on what you improve.</p>
+
+  <div class="cta-band">
+    <h3>Come and break it, fix it, extend it.</h3>
+    <p>Every figure here is tagged observed, model or hypothesis so it can be checked. Challenge a number, point at a primary source I missed, review a design decision, or take a work package and prototype it in the open. Everything is MIT licensed and public.</p>
+    <div class="cta-row">
+      <a href="https://github.com/Udoka-AM/shielded-dollar-protocol/issues">Open an issue</a>
+      <a href="https://github.com/Udoka-AM/shielded-dollar-protocol/pulls">Send a pull request</a>
+      <a href="https://x.com/Udoka_AM">Message me on X</a>
+      <a href="https://github.com/Udoka-AM/shielded-dollar-protocol">Star the repo</a>
+    </div>
+  </div>
+
+  <h3>Where help is wanted</h3>
+  <div class="tracks">
+    <div class="track-card rv"><span class="k">1</span><h4>Protocol review</h4><p>Read ZIP 226, 227, 228 and 218 against the design here. Spot where the page misreads a spec, and say what the spec actually requires.</p></div>
+    <div class="track-card rv"><span class="k">2</span><h4>Cryptography and keys</h4><p>Threshold signing for issuance and reserve release, ceremony design, recovery drills. FROST, HSM and MPC experience is welcome.</p></div>
+    <div class="track-card rv"><span class="k">3</span><h4>Wallets and light clients</h4><p>ZSA note scanning, send and receive flows, PCZT-style formats, hardware signing. Prototypes against test networks are the most useful thing here.</p></div>
+    <div class="track-card rv"><span class="k">4</span><h4>Security and privacy</h4><p>Threat-model challenges, edge-correlation analysis, simulation with synthetic traffic, and audit scoping.</p></div>
+    <div class="track-card rv"><span class="k">5</span><h4>Economics and capacity</h4><p>Better volume and ticket-size models, fee design, liquidity and market-structure ideas for shielded swaps and pools.</p></div>
+    <div class="track-card rv"><span class="k">6</span><h4>Legal, policy and docs</h4><p>Jurisdiction notes from practitioners, corrections to the regulatory table, plain-language rewrites, translations.</p></div>
+  </div>
+
+  <h3>Ground rules</h3>
+  <ul class="rules">
+    <li><b>Cite primary sources.</b> Specs, code and official statements first; reporting second, with a date.</li>
+    <li><b>Keep the tags honest.</b> Mark every claim observed, model, hypothesis, risk or external.</li>
+    <li><b>Prototype on test networks only.</b> No mainnet funds and no real keys in anything you share.</li>
+    <li><b>Report vulnerabilities privately.</b> For a flaw in this design or in third-party software, message me first and give the affected project time to fix it before it is public.</li>
+    <li><b>Credit is kept.</b> Commits keep your own authorship, and substantial contributions are credited here.</li>
+    <li><b>Names are working names.</b> Disagree with the name, the scope or the stance and say so. That is part of the research.</li>
+  </ul>
 </section>
 
 <section id="sources">
@@ -905,23 +1168,82 @@ pub trait ZcashAssetAdapter {
 <a class="totop" href="#top">&uarr; Top</a>
 <script>
 (function(){
-  var links=[].slice.call(document.querySelectorAll('nav.toc a.item'));
-  var map={};links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
-  var secs=[].slice.call(document.querySelectorAll('main section[id]'));
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* progress bar */
+  var prog=document.getElementById('prog');
+  function onScroll(){var h=document.documentElement;var m=h.scrollHeight-h.clientHeight;prog.style.width=(m>0?h.scrollTop/m*100:0)+'%';}
+  window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+  /* code line numbers */
   [].forEach.call(document.querySelectorAll('pre code'),function(c){
     var lines=c.innerHTML.replace(/\n$/,'').split('\n');
     c.innerHTML=lines.map(function(l,i){return '<span class="ln" data-n="'+(i+1)+'">'+(l||' ')+'</span>';}).join('');
   });
+  /* nav scroll-spy */
+  var links=[].slice.call(document.querySelectorAll('nav.toc a.item'));
+  var map={};links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  var secs=[].slice.call(document.querySelectorAll('main section[id]'));
   if(!('IntersectionObserver' in window)) return;
-  var io=new IntersectionObserver(function(es){
-    es.forEach(function(e){
-      if(e.isIntersecting){
-        links.forEach(function(a){a.classList.remove('on');});
-        var a=map[e.target.id]; if(a){a.classList.add('on');}
-      }
-    });
-  },{rootMargin:'-15% 0px -75% 0px'});
-  secs.forEach(function(s){io.observe(s);});
+  var spy=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(a){a.classList.remove('on');});var a=map[e.target.id];if(a)a.classList.add('on');}});},{rootMargin:'-15% 0px -75% 0px'});
+  secs.forEach(function(s){spy.observe(s);});
+  /* donuts + counters */
+  var CIRC=816.8;
+  [].forEach.call(document.querySelectorAll('.donut[data-pct] .arc'),function(a){a.dataset.to=a.style.strokeDashoffset;if(!reduce)a.style.strokeDashoffset=CIRC;});
+  function countUp(el){
+    var raw=el.getAttribute('data-count');var txt=el.textContent;
+    var n,pre='',suf='',dec=0;
+    if(raw!==null){n=parseFloat(raw);suf=el.getAttribute('data-suf')||'';dec=parseInt(el.getAttribute('data-dec')||'0',10);}
+    else{var m=txt.match(/^([^0-9]*)([0-9][0-9,]*\.?[0-9]*)(.*)$/);if(!m)return;pre=m[1];n=parseFloat(m[2].replace(/,/g,''));suf=m[3];dec=(m[2].split('.')[1]||'').length;if(m[2].indexOf(',')>-1)el.dataset.comma='1';}
+    if(isNaN(n)||reduce)return;
+    var t0=null,dur=1400;
+    function step(t){if(!t0)t0=t;var p=Math.min((t-t0)/dur,1);var e=1-Math.pow(1-p,3);var v=n*e;
+      var s=v.toFixed(dec);if(el.dataset.comma)s=Number(s).toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+      el.textContent=pre+s+suf;if(p<1)requestAnimationFrame(step);}
+    requestAnimationFrame(step);
+  }
+  /* reveal on scroll */
+  var sel='.card,.stat,.tbl,.fig,.callout,.inv li,.banner,h2,h3,.cta-band,.note';
+  [].forEach.call(document.querySelectorAll(sel),function(el){
+    if(el.closest('.viz')||el.closest('.callout')&&el.tagName!=='DIV'&&!el.classList.contains('callout'))return;
+    el.classList.add('rv');
+  });
+  [].forEach.call(document.querySelectorAll('.grid'),function(g){[].forEach.call(g.children,function(c,i){c.style.transitionDelay=(i%4)*90+'ms';});});
+  [].forEach.call(document.querySelectorAll('.tracks'),function(g){[].forEach.call(g.children,function(c,i){c.style.transitionDelay=(i%3)*100+'ms';});});
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){
+    if(!e.isIntersecting)return;var el=e.target;el.classList.add('in');io.unobserve(el);
+    [].forEach.call(el.querySelectorAll('.donut[data-pct] .arc'),function(a){setTimeout(function(){a.style.strokeDashoffset=a.dataset.to;},250);});
+    if(el.matches('.stat'))countUp(el.querySelector('.v'));
+    [].forEach.call(el.querySelectorAll('[data-count]'),countUp);
+    if(el.classList.contains('fig')){var bars=el.querySelectorAll('.s-bar,.s-bar2,.s-bar3');[].forEach.call(bars,function(b,i){b.style.transitionDelay=(i*110)+'ms';});}
+  });},{threshold:.12,rootMargin:'0px 0px -6% 0px'});
+  [].forEach.call(document.querySelectorAll('.rv'),function(el){io.observe(el);});
+  /* volume simulator */
+  var rng=document.getElementById('simRange');
+  if(rng){
+    var LO=6,HI=Math.log10(2e10);
+    var $=function(id){return document.getElementById(id);};
+    var arc=$('sArc'),arc2=$('sArc2'),btns=[].slice.call(document.querySelectorAll('#sim .ctl button'));
+    function money(v){return v>=1e9?'$'+(v/1e9).toFixed(v>=1e10?0:1)+'B':v>=1e6?'$'+(v/1e6).toFixed(v>=1e7?0:1)+'M':'$'+Math.round(v/1e3)+'K';}
+    function num(v){return v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?(v/1e3).toFixed(v>=1e4?0:1)+'K':Math.round(v)+'';}
+    function render(vol){
+      var perDay=vol/200/30,used=perDay/570240,peak=used*5;
+      $('sVol').textContent=money(vol);$('sTx').textContent=num(perDay);$('sOut').textContent=money(vol/3);$('sFee').textContent=money(vol*0.002*12);
+      $('sPct').textContent=(used<0.1?used*100:Math.round(used*100)).toFixed(used<0.1?1:0)+'%';
+      arc.style.strokeDashoffset=816.8*(1-Math.min(used,1));arc2.style.strokeDashoffset=628.3*(1-Math.min(peak,1));
+      arc.classList.toggle('over',used>1);
+      var vd=$('sVerdict');vd.className='verdict';
+      if(peak<=1){vd.textContent='Fits, even at a 5× peak.';}
+      else if(used<=1){vd.className='verdict mid';vd.textContent='Fits on average. A 5× peak would exceed today\'s ceiling, so ticket size and batching matter.';}
+      else{vd.className='verdict bad';vd.textContent='Over today\'s ceiling on average. Needs Tachyon-class capacity, bigger blocks or an L2.';}
+      btns.forEach(function(b){var p=parseFloat(b.dataset.v);b.classList.toggle('on',Math.abs(Math.log10(p)-Math.log10(vol))<0.02);});
+    }
+    function volFromT(t){return Math.pow(10,LO+(t/1000)*(HI-LO));}
+    function tFromVol(v){return Math.round((Math.log10(v)-LO)/(HI-LO)*1000);}
+    rng.addEventListener('input',function(){render(volFromT(+rng.value));});
+    btns.forEach(function(b){b.addEventListener('click',function(){var v=parseFloat(b.dataset.v);rng.value=tFromVol(v);render(v);});});
+    var started=false;
+    new IntersectionObserver(function(es,o){if(es[0].isIntersecting&&!started){started=true;setTimeout(function(){var v=1e9;rng.value=tFromVol(v);render(v);},250);o.disconnect();}},{threshold:.25}).observe($('sim'));
+    if(reduce){rng.value=tFromVol(1e9);render(1e9);}
+  }
 })();
 </script>
 </body>
