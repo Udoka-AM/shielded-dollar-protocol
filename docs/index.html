@@ -6,6 +6,18 @@
 <title>Shielded Dollar Protocol — Shielded-native dollars and DeFi for Zcash</title>
 <meta name="description" content="Protocol documentation by Udoka A.M.: a reserve-backed shielded dollar on Zcash Shielded Assets (ZSAs) and the shielded-native DeFi built on it. Architecture, numbers, engineering scope, risks.">
 <meta name="author" content="Udoka A.M.">
+<link rel="canonical" href="https://udoka-am.github.io/shielded-dollar-protocol/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Shielded Dollar Protocol">
+<meta property="og:title" content="Shielded Dollar Protocol: a reserve-backed dollar inside Zcash's shielded pool">
+<meta property="og:description" content="Spec draft v0.1 by Udoka A.M. Architecture, numbers, engineering scope, threat model and open research for shielded-native dollars and DeFi on Zcash.">
+<meta property="og:url" content="https://udoka-am.github.io/shielded-dollar-protocol/">
+<meta property="og:image" content="https://udoka-am.github.io/shielded-dollar-protocol/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@Udoka_AM">
+<meta name="twitter:image" content="https://udoka-am.github.io/shielded-dollar-protocol/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
@@ -1105,7 +1117,7 @@ pub trait ZcashAssetAdapter {
   <div class="tbl"><table>
     <thead><tr><th>Region</th><th>What applies</th><th>Effect on SDP</th></tr></thead>
     <tbody>
-      <tr><td><b>United States</b></td><td>GENIUS Act and OCC final rule (21 Oct 2026) take effect 18 Jan 2027. From then, knowingly issuing a payment stablecoin in the US without being a permitted issuer is a crime; limits begin on foreign-issued stablecoins whose issuers cannot comply with lawful orders; a broader bar on unlicensed stablecoins starts 18 Jul 2028.</td><td>A lawful-order freeze capability is hard to provide for shielded notes. Freezing at the redemption step may or may not satisfy a regulator (Q7). US distribution is a counsel question, not an assumption.</td></tr>
+      <tr><td><b>United States</b></td><td>GENIUS Act and OCC final rule (21 Oct 2026) take effect 18 Jan 2027. From then, knowingly issuing a payment stablecoin in the US without being a permitted issuer is a crime; limits begin on foreign-issued stablecoins whose issuers cannot comply with lawful orders; a broader bar on unlicensed stablecoins starts 18 Jul 2028.</td><td>A lawful-order freeze capability is hard to provide for shielded notes. Freezing at the redemption step may or may not satisfy a regulator; that is an open question for counsel. US distribution is a counsel question, not an assumption.</td></tr>
       <tr><td><b>European Union</b></td><td>AMLR (Regulation 2024/1624) applies from 10 Jul 2027. Article 79 bars crypto-asset service providers from keeping anonymous accounts or accounts that allow anonymisation, including through anonymity-enhancing coins. It regulates providers, not individual holders.</td><td>EU-regulated exchanges and custodians are unlikely to list ZEC or zUSD. Self-custody and non-EU venues are unaffected by this rule.</td></tr>
       <tr><td><b>UAE (DIFC)</b></td><td>DFSA banned privacy coins on DIFC venues in Jan 2026.</td><td>Same pattern as the EU: venue-level restriction.</td></tr>
       <tr><td><b>Nigeria</b></td><td>Investments and Securities Act 2025 and CBN rules bring digital-asset operators under licensing.</td><td>Ramp partners must be licensed; the protocol itself is not a ramp.</td></tr>
